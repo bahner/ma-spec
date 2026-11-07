@@ -179,7 +179,7 @@ rules. It MUST answer:
 | `:value? <did> <name>` | reply with the current counter integer |
 | `:counters? <did>` | reply with the current counters for that DID |
 | `:trigger <id> …` | add, replace, or remove a rule (owner) |
-| `:triggers` | reply with the rule list (owner) |
+| `:triggers?` | reply with the rule list (owner) |
 
 The complete trigger behaviour is documented in the lambda-ma
 `actors/trigger.md`.
