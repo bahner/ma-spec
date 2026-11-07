@@ -1,7 +1,7 @@
 # ma-lambda-ma-v1 - Lambda-ma World Profile
 
 **Status:** Recommendation
-**Version:** 0.10.0
+**Version:** 0.11.0
 **Date:** 7 November 2026
 
 ## Abstract
@@ -119,8 +119,17 @@ with the movement ctx's traveller:
 
 | `msg.from` | Meaning | Permitted replies | Presence |
 | --- | --- | --- | --- |
-| equal to `ctx.did`/`ctx.actor` | the traveller enters itself | `[:ok, <committed-child-ctx>]`, `[:entrance, <target>]`, `[:error, reason]` | MAY commit |
+| equal to `ctx.did`/`ctx.actor` | the traveller enters itself | `[:ok, <committed-child-ctx>]` for a bare DID; for a self-sent actor ctx also `:ok` or `[:ok, "entered"]`; `[:error, reason]` | MAY commit |
 | not equal | delegated, from a passage | `:ok`, then `[:move, { traverseId, exit, key }]` to the passage | MUST NOT commit |
+
+A delegated request is valid only when `msg.from` is a passage registered in
+the receiving room's own `exits` map. A room MUST verify the sender against its
+`exits` values before issuing a grant; a request from any other caller is
+refused with `[:error, reason]` and creates no grant, even when the ctx names
+the room as `exit`. When the refused request is a delegated `:move`, the room
+MUST also send the caller a terminal `:move` deny, so a walk already in flight
+does not wait forever. Registration in `exits` is therefore an authority check
+for delegation, not merely presentation.
 
 A delegated `:enter` authorises only. The room records one grant, replies bare
 `:ok`, and sends the issued `key` back to the passage in a `:move` message; it
@@ -141,21 +150,22 @@ A room admits a direct entry when any of the following holds:
   and the room's local admission policy accepts it;
 - the room already lists `msg.from` as a child.
 
-A traversal entry is admitted when any of the following holds:
+A traversal entry is admitted in this order, on the first clause that holds:
 
-- `key` matches `pending[<did>].key` for the same `traverseId`;
-- `key` equals the runtime's `global_key`;
-- the destination room is public;
-- the traveller already holds committed presence there.
+1. the traveller already holds committed presence in the room;
+2. `key` matches the grant issued for the same `traverseId`;
+3. `key` equals the runtime's `global_key`;
+4. the destination room is public.
+
+Clause 1 MUST be checked first. A DID that already holds committed presence is
+admitted without a key, without consuming a grant, and the room replies with the
+committed child ctx. This is the idempotent repeat entry, not a new admission,
+and a first-entry key such as a traversal grant may already have been consumed.
+It is not an owner bypass, because it applies only to a DID the room already
+lists as a child.
 
 There is no separate room-key store: the key reported by `:dig` is the new
 passage's lock secret (section 4.7), not a room admission key.
-
-A DID that already holds committed presence in the room is also admitted,
-without a key: this is the idempotent repeat entry, not a new admission, and a
-first-entry key such as a traversal grant may already have been consumed. This
-is not an owner bypass, because it applies only to a DID the room already lists
-as a child.
 
 A room that admits nobody through the public clause is private
 (`public: false`). There is no owner bypass: the owner presents a key like
@@ -166,8 +176,10 @@ On commit the room:
 1. writes or refreshes the child ctx keyed by the traveller's address,
    containing the room's full parent DID-URL, the presentation fields it
    accepts from the ctx, and, for a DID presence, a monotone `rev`;
-2. consumes `pending[<did>]`, if any;
-3. replies `[:ok, <committed-child-ctx>]`;
+2. consumes the matching grant, if the entry relied on one;
+3. replies `[:ok, <committed-child-ctx>]` for a bare-DID presence; a self-sent
+   actor ctx may be acknowledged with `:ok` or `[:ok, "entered"]` because the
+   actor supplied its own ctx;
 4. broadcasts the arrival event (section 4.5).
 
 A bare-DID client gets a synthesised `h00man` child ctx. A self-sent actor ctx
@@ -175,7 +187,8 @@ is retained as that actor's child ctx, with traversal-only fields (`traverseId`,
 `key`) dropped and `parent` set by the room.
 
 Repeating a committed entry is idempotent and MUST reply
-`[:ok, <committed-child-ctx>]` without a second presence change.
+`[:ok, <committed-child-ctx>]` without a second presence change. It MUST NOT
+broadcast a second `:arrive`.
 
 A client accepts an entry reply only when `reply_to` matches its newest active
 entry request and `msg.from` is the requested room. A timeout does not discard
@@ -183,20 +196,25 @@ an already accepted ctx.
 
 ### 3.4 Runtime root as redirector
 
-Root is not a place a traveller can be. It has no `children`, never commits
-presence, and answers every `:enter` with `[:entrance, <start-room>]`:
+Root is not a place a traveller can be. It has no `children` and never commits
+presence. It accepts an `:enter` carrying a movement-ctx map and answers with
+`[:entrance, <start-room>]`:
 
 ```text
 [:entrance, "did:ma:<runtime>#concourse"]
 ```
 
 A runtime with no configured start room answers `[:deny, reason]` instead. Root
-MUST NOT answer `:enter` with `[:ok, …]`.
+MUST NOT answer `:enter` with `[:ok, …]`. A bare or non-map `:enter` is a usage
+error.
 
-A client with no known room address therefore enters a runtime by sending
-`:enter` to `did:ma:<runtime>#root` and then entering the room named by the
-reply, reusing the same `traverseId`. This is the only unqualified-entry
-mechanism; there is no separate discovery verb.
+A client with no known room address therefore enters a runtime by sending an
+`:enter` carrying a movement ctx to `did:ma:<runtime>#root` and then entering
+the room named by the reply. The redirect is not a passage traversal: the
+client sends an ordinary direct `:enter` (section 3.3) to the named room, with
+no grant and no traversal key. `[:deny, reason]` is terminal; the client MUST
+NOT invent a fallback room. This is the only unqualified-entry mechanism; there
+is no separate discovery verb.
 
 ### 3.5 Departure and the house handoff
 
@@ -222,6 +240,13 @@ idempotent, so both paths running is harmless. A client SHOULD also treat a
 room broadcast whose child ctx names a room other than its current room as
 another place's story: it must not render or cache that event, and it SHOULD
 send that room an argument-free `:leave` so the stale record is repaired.
+
+The destination of a client's live traversal is the exception to stale-room
+repair. Its `:child` broadcast may arrive before the entry reply settles the
+client's current room, so the client MUST cache it and MUST NOT send it
+`:leave` while the entry is in flight. A client MUST NOT change its committed
+current room from a `:child` broadcast or narration; only a valid entry reply
+does that.
 
 The `global_key` is the runtime's daemon-local config value, set in the
 runtime's `ma.yaml`. It is never exposed or writable over the CRUD service; the
@@ -295,6 +320,24 @@ record. On the final `:enter` the traveller supplies them, because the
 destination has no prior record, and the destination address is the message
 target — `entrance` and `exit` are routing fields and do not appear there.
 
+The source room is the last gate before presence moves. It MUST accept a
+terminal answer only when `msg.from` is a passage registered in its `exits`
+map, and it MUST validate an accepted answer before removing the traveller: its
+`exit` must be a full room DID-URL on the same runtime, and its `traverseId`
+must match the movement; the room removes only the traveller it recorded for
+that traversal. A malformed accepted answer is treated as a refusal, and the
+traveller's presence is kept. A passage that has accepted a walk MUST always
+deliver a terminal answer; if it cannot route (for example, the named
+`entrance` is not one of its ends), it MUST send a terminal `deny` rather than
+only an error reply.
+
+A client MUST keep at most one live `traverseId` and MUST ignore a `:move`
+answer whose `traverseId` does not match it. Repeating the same `go` in the
+same direction while that intent is waiting SHOULD resend the walk with the
+same `traverseId`; it is an idempotent retry, not a second movement. A
+different direction while one intent is live MUST be refused or must
+explicitly supersede the old intent with a new id.
+
 A trail is at most three `:move` redirects. A redirect MUST name a room on the
 same runtime as the destination that proposed it; a passage MUST treat anything
 else as a refusal. Because redirects cannot cross a runtime boundary, a `key`
@@ -302,25 +345,27 @@ proposed to one runtime is never presented to another.
 
 ### 4.3 Admission
 
-A destination that receives a delegated `:move` (`msg.from` is the passage)
+A destination that receives a delegated `:move` from a registered passage
 records one grant and answers without committing presence:
 
 ```text
-pending[<did>]:
+grant[<did>]:
   traverseId: "<opaque>"
   key:        "<opaque>"
   arrive:     "<text>"
   oarrive:    "<text>"
 ```
 
-The traveller then presents that `key` in its own `:enter`. A room admits when
-the room is public, `key` matches `pending[did].key` for the same `traverseId`,
-`key` equals `global_key`, or the traveller already holds committed presence.
-There is no owner bypass: the owner presents a key like anyone else
-(section 3.3).
+The traveller then presents that `key` in its own `:enter`. A room admits in
+this order: the traveller already holds committed presence; `key` matches the
+grant for the same `traverseId`; `key` equals `global_key`; the room is public.
+Clause one MUST be checked first and succeeds without a key or grant, even
+after a first-entry grant has been consumed. A failed key attempt MUST NOT
+consume the grant. There is no owner bypass: the owner presents a key like
+anyone else (section 3.3).
 
-`pending[did]` is in memory only, is overwritten by the next movement for that
-DID, and is consumed by the matching `:enter`.
+`grant[<did>]` is in memory only, is overwritten by the next movement for that
+DID, and is consumed only by a matching `:enter` that commits.
 
 ### 4.4 Passage locks
 
@@ -388,7 +433,21 @@ narration channel; the six slots remain the reserved vocabulary.
 8. Presence narration is a one-way proposal: the passage authors it, the room
    broadcasts it, and nothing is echoed back.
 9. Registration (visibility) and admission are separate acts. A room's `exits`
-   map decides what it shows; a room's keys decide who enters.
+   map decides what it shows; a room's keys decide who enters. Registration in
+   `exits` is also the authority check for delegation.
+10. A source room accepts a terminal answer only from a passage registered in
+    its `exits` map, and validates `exit` and `traverseId` before removing the
+    traveller it recorded for that traversal. A malformed accepted answer is a
+    refusal and presence is kept.
+11. A destination accepts a delegated `:move` or `:enter` only from a passage
+    registered in its own `exits` map.
+12. Every accepted walk produces exactly one terminal answer. A passage that
+    cannot route an identified request, and a room that refuses an unregistered
+    delegated `:move`, send a terminal `deny`, never only an error reply.
+13. A repeat self-entry from a DID that already holds committed presence is
+    idempotent and succeeds without a grant. A client ignores a `:move` answer
+    whose `traverseId` is not its live intent, and never treats the destination
+    it is entering as a stale room.
 
 ### 4.7 Building and renaming passages (`:dig`)
 
