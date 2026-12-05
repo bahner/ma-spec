@@ -1,7 +1,7 @@
 # did:ma Field Extensions Format (Core)
 
-**Version:** 1.0.0
-**Status:** Recommendation
+**Version:** 1.1.0
+**Status:** Draft
 
 ## Abstract
 
@@ -111,18 +111,20 @@ core specification examples.
 A conforming implementation MUST:
 
 1. Publish `ma.services` for reachability.
-2. Include `ma.type` whenever `ma` is present.
-3. Advertise at least one service in `ma.services` to be reachable.
-4. Reject messages to `/ma/inbox/0.0.1` whose message type is not
-  `application/vnd.ma.message`, `application/vnd.ma.broadcast`,
-  `application/vnd.ma.chat`, or `application/vnd.ma.emote`.
-5. Drop silently any message addressed to a protocol not advertised by the
+2. Advertise at least one service in `ma.services` to be reachable.
+3. Reject messages to `/ma/inbox/0.0.1` whose message type is not
+   `application/vnd.ma.message`, `application/vnd.ma.broadcast`,
+   `application/vnd.ma.chat`, or `application/vnd.ma.emote`.
+4. Drop silently any message addressed to a protocol not advertised by the
    target entity (§2.4).
 
-Any single service satisfies requirement 3. An entity MAY advertise only
+A conforming implementation SHOULD:
+
+1. Include `ma.type` whenever `ma` is present.
+
+Any single service satisfies requirement 2. An entity MAY advertise only
 `/ma/inbox/0.0.1`, only `/ma/crud/0.0.1`, or only
-`/ma/ipfs/0.0.1`, and
-remain conformant.
+`/ma/ipfs/0.0.1`, and remain conformant.
 
 ## 6. Runtime Field for `/ma/runtime/0.0.1`
 
@@ -203,4 +205,4 @@ Multiple kinds in the same document:
 
 ## References
 
-- [DID Document Format](../did-ma-spec-v1.md)
+- [DID Document Format](../did-ma-spec-v1.1.md)

@@ -1,7 +1,7 @@
 # Chat Message Type
 
-**Version:** 1.0.0
-**Status:** Recommendation
+**Version:** 1.1.0
+**Status:** Draft
 
 ## Abstract
 
@@ -49,7 +49,7 @@ is interpreted. `text/plain` is RECOMMENDED for free-form chat text.
 
 `application/vnd.ma.chat` messages are delivered via `/ma/inbox/0.0.1`.
 The `to` field MUST identify the intended recipient as a `did:ma` DID-URL.
-The `from` field MUST be present and signed with the sender's Ed25519
+The `from` field MUST be present and signed with the sender's ML-DSA-65
 assertion key.
 
 ## 5. Relationship to `application/vnd.ma.message`

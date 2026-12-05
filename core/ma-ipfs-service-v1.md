@@ -1,7 +1,7 @@
 # IPFS Service Protocol (Core)
 
-**Version:** 1.0.0
-**Status:** Recommendation
+**Version:** 1.1.0
+**Status:** Draft
 
 ## Abstract
 
@@ -66,8 +66,8 @@ The payload is a CBOR map:
 
 | Field | Type | Required | Description |
 | --- | --- | --- | --- |
-| `document` | bytes | Yes | IPLD dag-cbor encoded signed DID document. |
-| `ipns_secret_key` | bytes | Yes | Raw 32-byte Ed25519 IPNS seed. MUST be zeroized by the receiver immediately after use. |
+| `document` | bytes | Yes | IPLD dag-cbor encoded, ML-DSA-65-signed DID document. |
+| `ipns_secret_key` | bytes | Yes | Raw 32-byte Ed25519 IPNS seed. IPNS remains Ed25519; this key is independent of the document's ML-DSA-65 and ML-KEM-768 keys. MUST be zeroized by the receiver immediately after use. |
 
 The receiving endpoint MUST:
 

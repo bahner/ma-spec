@@ -2,7 +2,7 @@
 
 **Method Name:** `ma`
 **Version:** 1.0.0
-**Status:** Recommendation
+**Status:** Superseded by [did-ma-spec-v1.1.md](did-ma-spec-v1.1.md)
 **Authors:** Lars Bahner
 
 ## Abstract

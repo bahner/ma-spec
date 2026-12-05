@@ -8,7 +8,7 @@ persistence, scheduling, placement, and identity services.
 
 ## How this relates to the other layers
 
-`did:ma` itself ([../did-ma-spec-v1.md](../did-ma-spec-v1.md)) is a generic
+`did:ma` itself ([../did-ma-spec-v1.1.md](../did-ma-spec-v1.1.md)) is a generic
 DID and DIDComm model that can be used by many, for many things. ma-runtime
 is *one* framework built on top of it. Everything in this directory is
 **required for a conforming runtime**, but **irrelevant if you only want

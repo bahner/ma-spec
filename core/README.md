@@ -7,7 +7,7 @@ and the access-control model.
 ## Are these required?
 
 **No — not for using `did:ma` as a DID.** The identity layer
-([did-ma-spec-v1.md](../did-ma-spec-v1.md)) and the message envelope
+([did-ma-spec-v1.1.md](../did-ma-spec-v1.1.md)) and the message envelope
 ([ma-messaging-format-v1.md](ma-messaging-format-v1.md)) stand on their
 own. You can mint DIDs, publish DID documents, and exchange signed
 messages without implementing anything else in this directory.

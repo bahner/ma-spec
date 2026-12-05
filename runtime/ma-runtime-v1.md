@@ -133,7 +133,7 @@ A 間 runtime consists of four cooperating subsystems:
 
 ### 2.3 Related specifications
 
-- `did-ma-spec-v1.md` — `did:ma` method, DID document structure, key types
+- `did-ma-spec-v1.1.md` — `did:ma` method, DID document structure, key types
 - `ma-ipfs-service-v1.md` — IPFS publish request format
 - `ma-messaging-format-v1.md` — encrypted envelope format
 
@@ -315,7 +315,7 @@ MAY still attempt delivery via `/ma/inbox/0.0.1`.
 
 Services are identified by their full protocol ID string. The runtime's own
 DID document MUST advertise the services it has registered via the `services`
-field (per `did-ma-spec-v1.md`).
+field (per `did-ma-spec-v1.1.md`).
 
 ### 6.3 Inbox service — `/ma/inbox/0.0.1`
 

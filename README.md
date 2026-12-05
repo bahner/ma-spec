@@ -5,8 +5,8 @@ method, intended for use with
 [W3C DID method registration](https://www.w3.org/TR/did-spec-registries/).
 
 `did:ma` is a self-sovereign identity method built on IPFS/IPNS for identity
-resolution, CBOR/dag-cbor for wire encoding, Ed25519 for signatures, and iroh
-for peer-to-peer transport. Every entity has a globally resolvable DID. Every
+resolution, CBOR/dag-cbor for wire encoding, ML-DSA-65 for signatures,
+ML-KEM-768 for key encapsulation, and iroh for peer-to-peer transport. Every entity has a globally resolvable DID. Every
 interaction is a signed message. There is no shared state, no central server,
 no synchronous return channel.
 
@@ -29,11 +29,11 @@ requirements it imposes.
 │                   → core/                                  │
 ├────────────────────────────────────────────────────────────┤
 │  identity         did:ma method + message envelope         │
-│                   → did-ma-spec-v1.md (this directory)     │
+│                   → did-ma-spec-v1.1.md (this directory)   │
 └────────────────────────────────────────────────────────────┘
 ```
 
-- **Identity (root).** [did:ma Method Specification](did-ma-spec-v1.md) and
+- **Identity (root).** [did:ma Method Specification](did-ma-spec-v1.1.md) and
   the [Messaging Format](core/ma-messaging-format-v1.md) are the only shared
   contracts every implementation must agree on. You can use `did:ma` as a
   plain DID method with signed messaging and ignore everything else in this
@@ -59,7 +59,7 @@ requirements it imposes.
 | A user of operator / zscheme | The [zscheme handbook and reference](https://github.com/bahner/zscheme) — no spec reading required |
 | A client developer | [core/](core/README.md), then [zscheme/](zscheme/README.md) |
 | A runtime developer | [runtime/](runtime/README.md) and [core/](core/README.md) — build on the [ma-core](https://crates.io/crates/ma-core) Rust crate |
-| A DID method implementor | [did-ma-spec-v1.md](did-ma-spec-v1.md) and [core/ma-messaging-format-v1.md](core/ma-messaging-format-v1.md) only |
+| A DID method implementor | [did-ma-spec-v1.1.md](did-ma-spec-v1.1.md) and [core/ma-messaging-format-v1.md](core/ma-messaging-format-v1.md) only |
 
 ## Document Map
 
@@ -70,9 +70,9 @@ format, and base message format. They are intentionally minimal: the DID
 document and the message envelope are the only shared contracts every
 implementation must agree on.
 
-- [did:ma Method Specification](did-ma-spec-v1.md) — Method syntax (`did:ma:<ipns-key>#<fragment>`),
-  DID document structure, `Multikey` verification methods, `MultiformatSignature2023`
-  proof type (Ed25519 over BLAKE3, multicodec-prefixed), dag-cbor serialisation,
+- [did:ma Method Specification](did-ma-spec-v1.1.md) — Method syntax (`did:ma:<ipns-key>#<fragment>`),
+  DID document structure, `Multikey` verification methods, `MLDSASignature2026`
+  proof type (ML-DSA-65 over BLAKE3), dag-cbor serialisation,
   CRUD operations, verifiable data registry, security and privacy considerations.
 - [Messaging Format](core/ma-messaging-format-v1.md) — Signed CBOR message envelope,
   foundational message types (`vnd.ma.doc`, `vnd.ma.broadcast`, `vnd.ma.message`),
@@ -97,7 +97,7 @@ See [zscheme/README.md](zscheme/README.md).
 
 ## Status
 
-Version 1.0.0 Candidate Recommendation. Prepared for W3C DID method
+Version 1.1.0 Draft. Prepared for W3C DID method
 registration review.
 
 Aligned with W3C DID v1.1 (`@context`, media type, `Multikey` naming).

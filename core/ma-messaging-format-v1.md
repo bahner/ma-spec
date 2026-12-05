@@ -1,7 +1,7 @@
 # Messaging Format: did:ma
 
-**Version:** 1.0.0
-**Status:** Recommendation
+**Version:** 1.1.0
+**Status:** Draft
 
 ## Abstract
 
@@ -16,7 +16,7 @@ payloads between DID-identified actors.
 | Field | Key | Type | Req | Description |
 |---|---|---|---|---|
 | Identifier | `id` | string | Yes | Unique message ID (nanoid: `[A-Za-z0-9_-]`). |
-| Protocol | `protocol` | string | Yes | Always `"/ma/0.0.1"`. |
+| Protocol | `protocol` | string | Yes | Always `"/ma/0.1.0"`. |
 | Type | `type` | string | Yes | Message category. See §2. |
 | Sender | `from` | string | Yes | DID or DID-URL of the sender. |
 | Recipient | `to` | string | No | DID-URL of the recipient. MAY be omitted for broadcasts. |
@@ -25,7 +25,7 @@ payloads between DID-identified actors.
 | Content type | `contentType` | string | Yes | MIME type of the decoded payload (e.g. `text/plain`). |
 | Reply to | `replyTo` | string | No | `id` of the message being replied to. Absence means this is not a reply. |
 | Content | `content` | bytes | Yes | Multicodec-prefixed payload. First bytes are a varint codec identifier; `0x00` (identity) means the payload follows verbatim. |
-| Signature | `signature` | bytes | Yes | Raw 64-byte Ed25519 signature over the unsigned headers. |
+| Signature | `signature` | bytes | Yes | Raw 3309-byte ML-DSA-65 signature over the unsigned headers. |
 
 Receivers MUST reject messages with an unrecognised `protocol` value.
 
@@ -58,7 +58,7 @@ except `content`, which is replaced by its BLAKE3 hash.
 | Content type | `contentType` | string | As in message. |
 | Reply to | `replyTo` | string | As in message. |
 | Content hash | `contentHash` | bytes (32) | BLAKE3 hash of `content`. |
-| Signature | `signature` | bytes | Raw 64-byte Ed25519 signature; empty in unsigned headers. |
+| Signature | `signature` | bytes | Raw 3309-byte ML-DSA-65 signature; empty in unsigned headers. |
 
 ### 1.3 Correlation
 
@@ -138,8 +138,8 @@ Reply conventions for actor messages delivered via `/ma/inbox/0.0.1`:
 
 ## 3. Signing
 
-Messages are signed with the sender's Ed25519 assertion method key
-(see [did:ma DID Document Format](../did-ma-spec-v1.md) §3–4).
+Messages are signed with the sender's ML-DSA-65 assertion method key
+(see [did:ma DID Document Format](../did-ma-spec-v1.1.md) §3–4).
 
 ### 3.1 Signing
 
@@ -147,8 +147,8 @@ Messages are signed with the sender's Ed25519 assertion method key
 1. Set `contentHash` to the BLAKE3 hash of `content`.
 1. Set `signature` to an empty byte array.
 1. Serialize `Headers` to CBOR (RFC 8949).
-1. Sign the serialised unsigned header bytes with the sender's Ed25519 private key.
-1. Set `signature` on both `Headers` and `Message` to the raw 64-byte signature.
+1. Sign the serialised unsigned header bytes with the sender's ML-DSA-65 private key.
+1. Set `signature` on both `Headers` and `Message` to the raw 3309-byte signature.
 
 ### 3.2 Verification
 
@@ -156,7 +156,7 @@ Messages are signed with the sender's Ed25519 assertion method key
 1. Extract the assertion method public key.
 1. Copy the message headers and clear `signature`.
 1. Serialize the unsigned headers to CBOR.
-1. Verify the raw 64-byte Ed25519 signature against those serialised header
+1. Verify the raw 3309-byte ML-DSA-65 signature against those serialised header
    bytes and the public key.
 1. Verify that `contentHash` equals the BLAKE3 hash of `content`.
 1. Verify that `createdAt` is within the acceptable clock window (see §5).
@@ -171,16 +171,15 @@ both headers and content.
 
 | Field | Key | Type | Description |
 |---|---|---|---|
-| Ephemeral key | `ephemeralKey` | bytes (32) | Sender's ephemeral X25519 public key. |
+| ML-KEM ciphertext | `mlKemCiphertext` | bytes (1088) | ML-KEM-768 encapsulated key (ciphertext). |
 | Encrypted content | `encryptedContent` | bytes | 24-byte nonce followed by XChaCha20-Poly1305 ciphertext of `content`. |
 | Encrypted headers | `encryptedHeaders` | bytes | 24-byte nonce followed by XChaCha20-Poly1305 ciphertext of the serialised `Headers`. |
 
 ### 4.2 Encryption
 
-1. Generate an ephemeral X25519 key pair.
-1. Perform X25519 DH with the recipient's `keyAgreement` public key → 32-byte shared secret.
+1. Perform ML-KEM-768 encapsulation with the recipient's `keyAgreement` public key → `(mlKemCiphertext, sharedSecret)`, where the shared secret is 32 bytes.
 1. Derive two 32-byte symmetric keys via BLAKE3 key derivation:
-   - Content key: context `"/ma/0.0.1"`
+   - Content key: context `"/ma/0.1.0"`
    - Headers key: context `"ma"`
 1. For each of `content` and serialised `Headers`: generate a random 24-byte nonce, encrypt with XChaCha20-Poly1305, store as `nonce || ciphertext`.
 1. Serialize the envelope to CBOR.
@@ -209,7 +208,7 @@ re-encrypting it. The authenticated `from` value MUST remain unchanged.
 ### 4.3 Decryption
 
 1. Deserialise the envelope from CBOR.
-1. Perform X25519 DH with the envelope's `ephemeralKey` → shared secret.
+1. Perform ML-KEM-768 decapsulation of `mlKemCiphertext` with the recipient's decapsulation key → shared secret.
 1. Derive the same two symmetric keys using the same context labels.
 1. Split each ciphertext into nonce (first 24 bytes) and ciphertext.
 1. Decrypt headers and content with XChaCha20-Poly1305.
@@ -238,14 +237,14 @@ All messages and envelopes are CBOR-encoded (RFC 8949) for transport.
 
 ## References
 
-- [did:ma DID Document Format](../did-ma-spec-v1.md)
+- [did:ma DID Document Format](../did-ma-spec-v1.1.md)
 - [Inbox Service v1](ma-inbox-service-v1.md)
 - [IPFS Service v1](ma-ipfs-service-v1.md)
 - [CRUD Service v1](../runtime/ma-crud-service-v1.md)
 - [ACL Model v1](ma-acl-v1.md)
 - [RFC 8949 — CBOR](https://www.rfc-editor.org/rfc/rfc8949)
-- [RFC 8032 — Ed25519](https://www.rfc-editor.org/rfc/rfc8032)
-- [RFC 7748 — X25519](https://www.rfc-editor.org/rfc/rfc7748)
+- [FIPS 204 — ML-DSA](https://csrc.nist.gov/pubs/fips/204/final)
+- [FIPS 203 — ML-KEM](https://csrc.nist.gov/pubs/fips/203/final)
 - [RFC 8439 — ChaCha20-Poly1305](https://www.rfc-editor.org/rfc/rfc8439)
 - [BLAKE3](https://github.com/BLAKE3-team/BLAKE3-specs/blob/master/blake3.pdf)
 - [Multicodec table](https://github.com/multiformats/multicodec/blob/master/table.csv)
