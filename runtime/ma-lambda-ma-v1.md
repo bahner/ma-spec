@@ -323,13 +323,14 @@ target — `entrance` and `exit` are routing fields and do not appear there.
 The source room is the last gate before presence moves. It MUST accept a
 terminal answer only when `msg.from` is a passage registered in its `exits`
 map, and it MUST validate an accepted answer before removing the traveller: its
-`exit` must be a full room DID-URL on the same runtime, and its `traverseId`
+`exit` must be a full room DID-URL, and its `traverseId`
 must match the movement; the room removes only the traveller it recorded for
 that traversal. A malformed accepted answer is treated as a refusal, and the
-traveller's presence is kept. A passage that has accepted a walk MUST always
-deliver a terminal answer; if it cannot route (for example, the named
-`entrance` is not one of its ends), it MUST send a terminal `deny` rather than
-only an error reply.
+traveller's presence is kept. A passage MAY connect rooms on different
+runtimes; the destination itself is not runtime-bound. A passage that has
+accepted a walk MUST always deliver a terminal answer; if it cannot route (for
+example, the named `entrance` is not one of its ends), it MUST send a terminal
+`deny` rather than only an error reply.
 
 A client MUST keep at most one live `traverseId` and MUST ignore a `:move`
 answer whose `traverseId` does not match it. Repeating the same `go` in the
