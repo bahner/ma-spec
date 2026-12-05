@@ -71,7 +71,7 @@ document and the message envelope are the only shared contracts every
 implementation must agree on.
 
 - [did:ma Method Specification](did-ma-spec-v1.1.md) — Method syntax (`did:ma:<ipns-key>#<fragment>`),
-  DID document structure, `Multikey` verification methods, `MLDSASignature2026`
+  DID document structure, `Multikey` verification methods, `MaMLDSASignature2026`
   proof type (ML-DSA-65 over BLAKE3), dag-cbor serialisation,
   CRUD operations, verifiable data registry, security and privacy considerations.
 - [Messaging Format](core/ma-messaging-format-v1.md) — Signed CBOR message envelope,

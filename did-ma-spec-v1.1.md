@@ -35,7 +35,7 @@ content propagation, and peer discovery all add delay. Reducing latency wherever
 possible has therefore been an explicit design principle throughout the
 development of `did:ma`. Concretely, this means preferring dag-cbor over JSON
 for encoding (faster to serialise and parse), BLAKE3 over SHA-256 for hashing
-(faster with equivalent or better security), and keeping the document structure
+(faster, with a 256-bit output), and keeping the document structure
 flat and minimal to reduce processing overhead at every step.
 
 This approach breaks with JSON-LD. `did:ma` documents carry a `@context` field
@@ -208,7 +208,7 @@ Public keys are encoded using the multicodec + multibase pipeline:
 
 Document proof signatures are raw ML-DSA-65 signatures encoded as multibase
 Base58Btc in `proofValue`, without a multicodec prefix. The fixed proof type
-(`MLDSASignature2026`, §2.4) identifies the algorithm. There is no registered
+(`MaMLDSASignature2026`, §2.4) identifies the algorithm. There is no registered
 ML-DSA signature multicodec in the multicodec table.
 
 #### 2.3.3 Assertion Method
@@ -243,27 +243,26 @@ define a capability delegation model at the DID layer.
 
 ### 2.4 Proof Format
 
-#### 2.4.1 Proof Type: MLDSASignature2026
+#### 2.4.1 Proof Type: MaMLDSASignature2026
 
-`MLDSASignature2026` is a proof type defined by and normative within
-`did:ma`. Implementations MUST use this proof type for all `did:ma` DID
-document proofs. It is not registered with any external standards body.
+`MaMLDSASignature2026` is a method-specific proof type defined by and
+normative within `did:ma`. Implementations MUST use this proof type for all
+`did:ma` DID document proofs. It is not registered with any external standards
+body.
 
 `did:ma` uses dag-cbor as its canonical serialisation format and BLAKE3 as
 its hash function. dag-cbor is faster to encode and decode than JSON-LD, and
-BLAKE3 is significantly faster than SHA-256 while providing equivalent or
-better security. This keeps document encoding and key material within the
-IPLD/multiformat ecosystem while avoiding the overhead of JSON-LD
-canonicalization (URDNA2015/RDFC-1.0).
+BLAKE3 provides 256-bit hash output with high computational efficiency. This
+keeps document encoding and key material within the IPLD/multiformat ecosystem
+while avoiding the overhead of JSON-LD canonicalization (URDNA2015/RDFC-1.0).
 
-The name reflects the signature algorithm (ML-DSA-65) and the 2026 design
-vintage of the format. It may theoretically collide with other formats created
-independently under the same name. Within `did:ma`, the definition in this
+The name reflects the method (`ma`), the signature algorithm (ML-DSA-65), and
+the 2026 design vintage of the format. Within `did:ma`, the definition in this
 section is authoritative.
 
 ##### Definition
 
-`MLDSASignature2026` is an ML-DSA-65 document signature scheme with the
+`MaMLDSASignature2026` is an ML-DSA-65 document signature scheme with the
 following characteristics:
 
 1. **Signature algorithm:** ML-DSA-65 (FIPS 204).
@@ -291,7 +290,7 @@ following characteristics:
 
 ```json
 {
-  "type": "MLDSASignature2026",
+  "type": "MaMLDSASignature2026",
   "verificationMethod": "did:ma:<ipns>#<fragment>",
   "proofPurpose": "assertionMethod",
   "proofValue": "<multibase-encoded signature>"
@@ -300,7 +299,7 @@ following characteristics:
 
 | Property             | Required | Description                                                                 |
 | -------------------- | -------- | --------------------------------------------------------------------------- |
-| `type`               | Yes      | Always `"MLDSASignature2026"`.                                               |
+| `type`               | Yes      | Always `"MaMLDSASignature2026"`.                                             |
 | `verificationMethod` | Yes      | DID URL referencing the verification method used to create the proof.       |
 | `proofPurpose`       | Yes      | Always `"assertionMethod"`.                                                  |
 | `proofValue`         | Yes      | Multibase Base58Btc-encoded raw ML-DSA-65 signature (3309 bytes), no multicodec prefix.|
@@ -424,7 +423,7 @@ Base58Btc.
     "did:ma:k51qzi5uqu5dj9807pbuod1pplf0vxh8m4lfy3ewl9qbm2s8dsf9ugdf9gedhr#encryption"
   ],
   "proof": {
-    "type": "MLDSASignature2026",
+    "type": "MaMLDSASignature2026",
     "verificationMethod": "did:ma:k51qzi5uqu5dj9807pbuod1pplf0vxh8m4lfy3ewl9qbm2s8dsf9ugdf9gedhr#signing",
     "proofPurpose": "assertionMethod",
     "proofValue": "z<base58btc(raw ML-DSA-65 signature)>"
@@ -465,7 +464,7 @@ To create a `did:ma` identifier and its associated DID document:
    - An `assertionMethod` reference to the signing verification method.
    - A `keyAgreement` reference to the encryption verification method.
 
-1. **Sign the document.** Create a proof of type `MLDSASignature2026`:
+1. **Sign the document.** Create a proof of type `MaMLDSASignature2026`:
    - Serialize the document without the proof field to dag-cbor (sorted keys).
    - Compute the BLAKE3-256 hash of the dag-cbor payload.
    - Sign the hash with the ML-DSA-65 signing key.
@@ -596,7 +595,7 @@ node running an IPNS resolver can resolve `did:ma` identifiers.
 
 ### 5.3 Document Integrity
 
-- DID documents are self-signed using the `MLDSASignature2026` proof type.
+- DID documents are self-signed using the `MaMLDSASignature2026` proof type.
 - The proof covers the entire document (excluding the proof itself) via dag-cbor
   serialisation and BLAKE3 hashing.
 
