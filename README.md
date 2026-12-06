@@ -101,3 +101,37 @@ Version 1.1.0 Draft. Prepared for W3C DID method
 registration review.
 
 Aligned with W3C DID v1.1 (`@context`, media type, `Multikey` naming).
+
+## Licence
+
+Copyright © 2026 Lars Bahner.
+
+The specification documents in this repository are licensed under the
+[Creative Commons Attribution-NoDerivatives 4.0 International Licence
+(CC BY-ND 4.0)](https://creativecommons.org/licenses/by-nd/4.0/).
+
+You may copy and redistribute this specification in any medium or format,
+unmodified, provided you give appropriate credit, link to the licence, and
+indicate any technical changes. You may not distribute modified versions of
+this specification.
+
+### Additional permissions
+
+The copyright holder grants the following permissions in addition to the
+licence:
+
+1. **Translations.** You may publish a translation of this specification,
+   provided it is clearly marked as an unofficial translation, names the
+   translator, links to the canonical version in this repository, and retains
+   the copyright and licence notices. Only the English text published in this
+   repository is normative. The copyright holder undertakes no obligation to
+   review, host or maintain translations.
+
+2. **Derivative specifications.** You may create and distribute a modified
+   specification based on this one, provided it does not use the names
+   `did:ma` or 間, and is clearly marked as derived from this specification
+   with a link to the canonical version. The names `did:ma`, 間 and
+   “the 間 specification” are reserved for documents published in this
+   repository.
+
+The `Makefile` is licensed under the MIT Licence.
