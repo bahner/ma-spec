@@ -1,7 +1,7 @@
 # ma-kinds-v1 — the node kinds
 
 **Status:** Recommendation
-**Version:** 1.15.0
+**Version:** 1.15.1
 **Date:** 13 December 2026
 
 ---
@@ -34,7 +34,7 @@ more; these are the only ones required.
 3. [`/ma/thing/0.0.1`](#3-mathing0001)
 4. [`/ma/container/0.0.1`](#4-macontainer0001)
 5. [`/ma/agent/0.0.1`](#5-maagent0001)
-6. [`/ma/passage/0.0.1`](#6-maexit0001)
+6. [`/ma/passage/0.0.1`](#6-mapassage001)
 7. [`/ma/room/0.0.1`](#7-maroom0001)
 8. [`/ma/trigger/0.0.1`](#8-matrigger0001)
 
@@ -106,7 +106,7 @@ answer:
 | `:exits?` | reply with the exits from the room ctx cached in its last `:child` ack |
 
 `:move <direction>` and `:wander [direction]` are the movement entry points for
-an agent — a rubber duck or a h00man presence driven by a client or a
+an agent — a rubber duck or another movable actor driven by a client or a
 scheduler. Both resolve the direction against the exits in the cached room
 ctx, build a COSE-signed traversal intent, and send `:leave <intent>` to the
 agent's current room. With no direction, `:wander` picks an available exit
@@ -115,9 +115,9 @@ from that cached ctx. An agent is always its own traveller: it mints the
 flight, in memory, and accepts the passage's relayed `:child` only when it
 carries a verified destination commit whose embedded approval names the passage
 and whose destination equals the ctx `parent`. It MAY use the attested form
-above or, when the passage has house, send the intent directly to the passage
-as `:traverse <intent>`; the passage then obtains the placement from its own
-house. If the `:child` is lost, it MAY accept the destination's direct
+([ma-lambda-ma-v1.md](ma-lambda-ma-v1.md) §3.2), or, when the passage has
+house, send the intent directly to the passage as `:traverse <intent>`; the
+passage then obtains the placement from its own house. If the `:child` is lost, it MAY accept the destination's direct
 delivery copy, or re-send the same intent to its current room while it is still
 there. The passage selects the same destination deterministically for the same
 intent, and the destination is idempotent for the same `(intent issuer,
@@ -132,9 +132,10 @@ traveller MAY query it with `:traversal?` and re-send the stored step with
 ## 6. `/ma/passage/0.0.1`
 
 A passage is one top-level node whose known endpoints are the initial
-`entrance`/`exit` pair plus the rooms that have notified it with `:endpoint`.
-It cannot observe a room's `exits`, so a silent registration is unknown to it. Every source room MUST register the passage; a destination
-MAY do so as local policy. The initial pair is only the first two; a passage MAY
+endpoint pair plus the rooms that have notified it with `:endpoint`.
+It cannot observe a room's `exits`, so a silent registration is unknown to it.
+Every source room MUST register the passage; a destination MAY do so as local
+policy. The initial pair is only the first two; a passage MAY
 have more. Its candidate destinations are its known endpoints and/or a
 configured list of room DID-URLs; it MAY select the destination by local policy,
 including a random or surprise rule. The candidate list MAY include rooms the
@@ -155,7 +156,7 @@ answer:
 | `:lock [secret]` | lock (owner or a known endpoint room), optionally storing a secret |
 | `:unlock <secret>` | unlock with the lock secret or the runtime's `global_key` |
 | `:message <slot> <text>` | set a narration proposal by short slot (`leave`, `oleave`, `arrive`, `oarrive`, `nogo`, `onogo`) |
-| `:fill <request>` | owner or initial `entrance` only: verify the signed fill-request, sign a fill-broadcast, send it once to every known endpoint, and end; no ack or retry |
+| `:fill <request>` | owner or one of the initial endpoints only: verify the signed fill-request, sign a fill-broadcast, send it once to every known endpoint, and end; no ack or retry |
 
 The passage never commits or removes presence. It sends the destination
 `:enter`, waits for the destination's signed `[:ok, <commit>]`, verifies the
@@ -173,15 +174,16 @@ A room is where people and objects gather. It MUST answer:
 
 | Verb | Effect |
 | --- | --- |
-| `:enter [<ctx>|<nick>]` | direct self-entry: commit presence and reply with the committed child ctx |
-| `:enter <approval> [<redirect>]` | passage entry: verify that `msg.from` is a passage DID-URL, that the approval carries exactly one proof (a user ctx or a source attestation), and that the proof and embedded intent are valid; when a redirect is present verify it as in §3.9 and require it to name this room. Apply this room's local admission policy (an open room accepts; a room MAY require the passage in `exits`, a key, or another entrance rule). Commit presence and reply `[:ok, <commit>]`, where the commit embeds the approval, the redirect when present, the committed ctx, and `repeat: true` for an idempotent repeat; the destination MAY also send the commit directly to the traveller as a delivery copy; or reply `[:redirect, <redirect>]` instead of committing. The passage relays the result to the traveller |
+| `:enter [<ctx>|<nick>]` | direct self-entry: commit presence and reply with the committed child ctx for a bare DID; an actor ctx MAY be acknowledged with `:ok` or `[:ok, "entered"]`. A map carrying `key` equal to the runtime's `global_key` is admitted even when the room is private |
+| `:enter <approval> [<redirect>]` | passage entry: verify that `msg.from` is a passage DID-URL, that the approval carries exactly one proof (a user ctx or a source attestation), and that the proof and embedded intent are valid; when a redirect is present verify it as in §3.9 and require it to name this room. Apply this room's local admission policy (an open room accepts; a room MAY require the passage in `exits`, a key, or another admission rule). Commit presence and reply `[:ok, <commit>]`, where the commit embeds the approval, the redirect when present, the committed ctx, and `repeat: true` for an idempotent repeat; the destination MAY also send the commit directly to the traveller as a delivery copy; or reply `[:redirect, <redirect>]` instead of committing. The passage relays the result to the traveller |
 | `:leave` | argument-free self-departure |
 | `:leave <intent>` | traversal request: verify the signed intent and presence, and forward an attestation to the passage |
-| `:leave <approval>` | passage removal from a registered passage after the destination's verified commit: verify the approval's source attestation (and the attested source `rev` when present), or its user ctx, and apply the user-ctx removal without comparing the local `rev`; remove the named traveller |
+| `:leave <approval>` | passage removal from a registered passage after the passage verified the destination's commit: verify the approval's source attestation (and the attested source `rev` when present), or its user ctx, and apply the user-ctx removal without comparing the local `rev`; remove the named traveller |
 | `:leave <did>` | house-targeted departure, accepted only from the exact `ctx.house` DID-URL |
+| `:forge <ctx>` | create a new entity owned and parented by `msg.from`, with initial `here` this room; requires `msg.from` in `children` |
 | `:dig <direction> [to <name>] [back <direction>] [with <init-or-behaviour>]` | owner-only: create a passage, and a room when no `to` room is named |
 | `:dig <passage-did-url> <name>` | owner-only: rebind this room's local exit name to an existing passage and notify it with `:endpoint <self>` |
-| `:fill <direction>` | owner-only: remove this room's local exit and send a signed fill-request; the passage accepts it only from its owner or the initial `entrance`, broadcasts a one-shot fill to every known endpoint, and ends |
+| `:fill <direction>` | owner-only: remove this room's local exit and send a signed fill-request; the passage accepts it only from its owner or one of the initial endpoints, broadcasts a one-shot fill to every known endpoint, and ends |
 | `:exit <name> <passage-did-url>` | register an existing passage locally, then MUST notify it with `:endpoint <self>`; registration is an authority decision and MUST be authenticated per §4.7 |
 | `:look` | reply with the room presentation ctx |
 | `:exits?` | reply with the room's exits |
@@ -194,7 +196,7 @@ A room is where people and objects gather. It MUST answer:
 Building (`:fill`, `:dig` and its broadcast), ownership (`:claim`, `:owner`), and
 the item-transfer pre-check (`:drop`) are specified in
 [ma-lambda-ma-v1.md](ma-lambda-ma-v1.md). A room MAY also answer
-`:narrate <text> [<approval>]` (room voice: owner, `#scheduler`, the designated
+`:narrate <text> [<approval> [<redirect>]]` (room voice: owner, `#scheduler`, the designated
 `trigger` child, or a passage presenting a valid approval or redirect for a
 traversal touching this room) and `:narrate-to <did> <text>` (the same voices,
 one child), `:remove <did>`,

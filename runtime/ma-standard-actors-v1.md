@@ -1,7 +1,7 @@
 # ma-standard-actors-v1 — Standard Runtime Actor Interfaces
 
 **Status:** Recommendation
-**Version:** 1.4.4
+**Version:** 1.4.7
 **Date:** 13 December 2026
 
 ---
@@ -81,7 +81,7 @@ forward identity commands.
 | `:ctx?` | reply `[:ok, <runtime-ctx>]` as defined in [ma-runtime-v1.md](ma-runtime-v1.md) §3.4: `runtime`, `root`, `entrance`, `rev`, plus `scheduler` when deployed and profile keys such as `house` |
 | `:enter <entry-ctx>` | never commit presence: reply `[:entrance, <entrance>]` using the runtime ctx value, or `[:deny, reason]` when root refuses the entry (no access, or no entry target); the entry ctx is discovery data, not a traversal chain |
 | `:register` | argument-free: record the local full actor DID-URL in `msg.from` and send it the current runtime ctx as `:ctx <ctx>` |
-| `:orphan <actor> from <parent>` | owner request to repair an unavailable actor's parentage |
+| `:orphan <actor> from <parent>` | owner request for a live actor, or named-parent request for an unavailable actor, to repair parentage |
 | `:orphans?` | reply with the ctxs of root's live orphaned children |
 | `:put-request <ctx>` | validate and relay one item-to-container transfer |
 | `:take-request <ctx>` | validate and relay one item-out-of-container transfer |
@@ -93,7 +93,7 @@ configured as a full DID-URL.
 A runtime MAY additionally route a specifically addressed `#root :publish`
 request to its identity publisher. That is a transport-level runtime hook, not
 part of root's world verb set, and does not make root an entity-lifecycle
-manager.
+manager. [ma-runtime-v1.md](ma-runtime-v1.md) §7.5 defines the publication.
 
 ### 2.3 ACL
 
@@ -128,7 +128,7 @@ dispatches for **itself only** — recurring (`:cron`, `:interval`), one-shot
 (`:at`, `:in`), or random re-trigger (`:random`). Schedules do not survive a
 runtime restart, so registration MUST happen on **every** load, not just the
 first — see the per-load lifecycle signal in
-[ma-runtime-v1.md §14.2](ma-runtime-v1.md#142-plugin-abi)
+[ma-runtime-v1.md §13.2](ma-runtime-v1.md#132-plugin-abi)
 (e.g. the `:start` signal for a kind hosting ma-scheme,
 [ma-scheme-v1.md §3.4](ma-scheme-v1.md#34-the-start-signal--script-definable-every-load)).
 
@@ -185,13 +185,13 @@ Fires every N seconds indefinitely.
 
 #### 3.2.3 `:at`
 
-Fires once at a specific Unix timestamp (milliseconds).
+Fires once at a specific Unix timestamp (seconds).
 
 ```
-[<name>, ":at", <timestamp_ms>, <verb>]  →  :ok
+[<name>, ":at", <timestamp_secs>, <verb>]  →  :ok
 ```
 
-`timestamp_ms` is a CBOR integer. If the timestamp is in the past the verb
+`timestamp_secs` is a CBOR integer. If the timestamp is in the past the verb
 fires immediately.
 
 #### 3.2.4 `:in`
@@ -261,4 +261,4 @@ implementations. They MUST NOT be used for user-defined entities.
 | `scheduler` | Dynamic schedule registration (§3) |
 
 These names are also listed in the normative reserved-names registry at
-[ma-runtime-v1.md §16](ma-runtime-v1.md).
+[ma-runtime-v1.md §15](ma-runtime-v1.md).

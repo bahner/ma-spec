@@ -1,7 +1,7 @@
 # ma-runtime-v1 — 間 Runtime Specification
 
 **Status:** Recommendation
-**Version:** 1.2.5
+**Version:** 1.2.6
 **Date:** 13 December 2026
 
 ---
@@ -32,16 +32,17 @@ implementations. Companion documents:
 2. [Overview](#2-overview)
 3. [Identity integration](#3-identity-integration)
 4. [Runtime manifest](#4-runtime-manifest)
-7. [Actor verb dispatch](#7-actor-verb-dispatch)
-8. [IPFS publishing service](#8-ipfs-publishing-service)
-9. [CRUD interface](#9-crud-interface)
-10. [Fragment routing](#10-fragment-routing)
-11. [Kinds management](#11-kinds-management)
-12. [Config management](#12-config-management)
-13. [ACL and capabilities model](#13-acl-and-capabilities-model)
-14. [Entities](#14-entities)
-15. [Development](#15-development)
-16. [Reserved names registry](#16-reserved-names-registry)
+5. [Transport services](#5-transport-services)
+6. [Actor verb dispatch](#6-actor-verb-dispatch)
+7. [IPFS publishing service](#7-ipfs-publishing-service)
+8. [CRUD interface](#8-crud-interface)
+9. [Fragment routing](#9-fragment-routing)
+10. [Kinds management](#10-kinds-management)
+11. [Config management](#11-config-management)
+12. [ACL and capabilities model](#12-acl-and-capabilities-model)
+13. [Entities](#13-entities)
+14. [Development](#14-development)
+15. [Reserved names registry](#15-reserved-names-registry)
 
 ---
 
@@ -119,18 +120,18 @@ A 間 runtime consists of four cooperating subsystems:
   of three iroh QUIC services: `/ma/inbox/0.0.1`,
   `/ma/ipfs/0.0.1`, and `/ma/crud/0.0.1`. Each is independently OPTIONAL;
   a runtime that registers none of them is unreachable over the network but
-  is still conforming (e.g. while shut down or in maintenance mode). See §6.
+  is still conforming (e.g. while shut down or in maintenance mode). See §5.
 
 - **Entity plugins.** Each entity is an Extism Wasm module stored on IPFS and
   referenced from the manifest via an IPLD link. Entities are addressed by DID
-  fragment (§10). The runtime loads plugins at startup, not on demand.
+  fragment (§9). The runtime loads plugins at startup, not on demand.
 
 - **Capabilities, not ownership.** Access control uses named capability strings
-  in `AclMap` documents (§13). There is no file-system-style ownership model.
+  in `AclMap` documents (§12). There is no file-system-style ownership model.
 
 - **CBOR on the wire; YAML for humans.** All peer-to-peer messages use CBOR.
   Operators author manifests and ACLs in YAML; the runtime converts to
-  DAG-CBOR before publishing to IPFS. See §7.
+  DAG-CBOR before publishing to IPFS. See §6.
 
 ### 2.3 Related specifications
 
@@ -203,9 +204,10 @@ with the runtime ctx, a CBOR map of service references:
 | `rev` | integer | MUST | root-issued monotone revision |
 | profile keys | any | MAY | defined by the runtime's profile |
 
-Every service reference MUST be a full DID-URL. `#root` and `#scheduler` are
-prose shorthand and never wire values. A receiver MUST ignore keys it does not
-recognise.
+`root` and `entrance` are the published values of the manifest config keys
+`root` and `start`; section 11 defines both. Every service reference MUST be a
+full DID-URL. `#root` and `#scheduler` are prose shorthand and never wire
+values. A receiver MUST ignore keys it does not recognise.
 
 `entrance` is the target for a client that has no address of its own. Its
 meaning is defined by the runtime's profile; in the lambda-ma world profile it
@@ -279,14 +281,14 @@ entities:
 **Rules:**
 
 - `kinds` and `entities` are both **flat maps** at the manifest root.
-- Entity names are globally unique and MUST NOT match any reserved key (§16.1).
+- Entity names are globally unique and MUST NOT match any reserved key (§15.1).
 - Each kind node and entity node is a separate IPLD object linked via
   `{ "/": "<cid>" }`.
 
 
-## 6. Transport services
+## 5. Transport services
 
-### 6.1 Service requirements
+### 5.1 Service requirements
 
 All three transport services are OPTIONAL. A runtime MAY register any
 subset of them — zero, one, two, or all three — at startup. A runtime that
@@ -302,9 +304,9 @@ MAY still attempt delivery via `/ma/inbox/0.0.1`.
 
 | Protocol ID | Message type accepted (`type` field) | Requirement | Section |
 |-------------|----------------------|-------------|---------|
-| `/ma/inbox/0.0.1` | any message type not claimed by a registered designated service (see rules) | OPTIONAL | §6.3 |
-| `/ma/ipfs/0.0.1` | `application/vnd.ma.identity.publish.request` and `application/vnd.ma.ipfs.request` only | OPTIONAL | §8 |
-| `/ma/crud/0.0.1` | `application/vnd.ma.crud.request` and `application/vnd.ma.crud.reply` only | OPTIONAL | §9 |
+| `/ma/inbox/0.0.1` | any message type not claimed by a registered designated service (see rules) | OPTIONAL | §5.3 |
+| `/ma/ipfs/0.0.1` | `application/vnd.ma.identity.publish.request` and `application/vnd.ma.ipfs.request` only | OPTIONAL | §7 |
+| `/ma/crud/0.0.1` | `application/vnd.ma.crud.request` and `application/vnd.ma.crud.reply` only | OPTIONAL | §8 |
 
 **Rules:**
 
@@ -323,13 +325,13 @@ MAY still attempt delivery via `/ma/inbox/0.0.1`.
   advertises it in `ma.services`, clients MUST prefer that designated
   service over `/ma/inbox/0.0.1` for messages of that type. A runtime that
   receives such a message on `/ma/inbox/0.0.1` while the matching
-  designated service is registered MUST reject it (see §7, §8).
+  designated service is registered MUST reject it (see §6, §7).
 - If a client cannot find a designated service for the message type it
   wants to send advertised in the target's `ma.services`, it MAY attempt
   delivery via `/ma/inbox/0.0.1` instead.
 - If a runtime does **not** register a designated service for a given
   message type, `/ma/inbox/0.0.1` MAY accept that message type as a
-  fallback and dispatch it internally per §6.4. This makes it possible to
+  fallback and dispatch it internally per §5.4. This makes it possible to
   build a fully functional runtime with only `/ma/inbox/0.0.1` registered.
 - `/ma/ipfs/0.0.1` is an example of a purpose-specific designated service.
   Implementations SHOULD register additional designated services for
@@ -342,59 +344,59 @@ MAY still attempt delivery via `/ma/inbox/0.0.1`.
   a runtime with none is functionally inert — but this specification does not
   mandate a minimum.
 
-### 6.2 Service identity
+### 5.2 Service identity
 
 Services are identified by their full protocol ID string. The runtime's own
 DID document MUST advertise the services it has registered via the `services`
 field (per `did-ma-spec-v1.1.md`).
 
-### 6.3 Inbox service — `/ma/inbox/0.0.1`
+### 5.3 Inbox service — `/ma/inbox/0.0.1`
 
 The inbox service carries text messages, chat messages, emotes, actor verb
 terms, and any other message type not claimed by a registered designated
 service. If the corresponding designated service (e.g. `/ma/ipfs/0.0.1`) is
 not registered, `/ma/inbox/0.0.1` MAY accept that message type instead and
-dispatch it internally per §6.4.
+dispatch it internally per §5.4.
 
 #### Dispatch rules
 
 | Message addressing | Handling |
 |--------------------|---------|
 | `did:ma:<ipns>` (no fragment) | `:ping` atom → `:pong` liveness reply; anything else logged and dropped |
-| `did:ma:<ipns>#<fragment>` | Route to entity plugin via §10 fragment lookup |
+| `did:ma:<ipns>#<fragment>` | Route to entity plugin via §9 fragment lookup |
 
 #### Transport gate
 
 The reference runtime applies **no transport-level ACL check** to
-`/ma/inbox/0.0.1`. The `inbox` capability string (§13.3) exists for
+`/ma/inbox/0.0.1`. The `inbox` capability string (§12.3) exists for
 implementations that choose to gate the service itself, but the reference
 runtime does not check it at the service boundary.
 
 Access control for fragment-addressed messages is enforced by the **entity's
-own ACL** (§13.3, §13.7): the runtime consults the target entity's named
+own ACL** (§12.3, §12.7): the runtime consults the target entity's named
 `AclMap` before dispatch, using the term's verb atom as the required
 capability. An entity with an empty `acl` field is deny-all (fail-closed).
 This is a runtime-level check — distinct from any sender filtering an entity
 chooses to do inside its own Wasm handler.
 
-### 6.4 Message-type routing
+### 5.4 Message-type routing
 
 The runtime MUST route incoming messages based on the `type` field
 (§2 of `ma-messaging-format-v1.md`) — **never** on `contentType`, which
 carries no routing meaning — regardless of which registered service the
-message physically arrived on (subject to the exclusivity rule in §6.1 —
+message physically arrived on (subject to the exclusivity rule in §5.1 —
 once a designated service is registered, its message type MUST NOT also be
 accepted on `/ma/inbox/0.0.1`):
 
-- `application/vnd.ma.identity.publish.request` and `application/vnd.ma.ipfs.request` → §8 IPFS publisher
-- `application/vnd.ma.crud.request` and `application/vnd.ma.crud.reply` → §9 CRUD interface
-- all other types → §6.3 inbox dispatch
+- `application/vnd.ma.identity.publish.request` and `application/vnd.ma.ipfs.request` → §7 IPFS publisher
+- `application/vnd.ma.crud.request` and `application/vnd.ma.crud.reply` → §8 CRUD interface
+- all other types → §5.3 inbox dispatch
 
 ---
 
-## 7. Actor verb dispatch
+## 6. Actor verb dispatch
 
-### 7.1 Wire format
+### 6.1 Wire format
 
 All peer-to-peer messages use **CBOR only**. JSON is never sent between
 peers. This is a hard requirement.
@@ -407,7 +409,7 @@ peers. This is a hard requirement.
 | Kubo HTTP API (internal) | JSON | Implementation detail; never forwarded |
 | IPFS gateway response | DAG-JSON | Gateway converts DAG-CBOR automatically |
 
-### 7.2 Term encoding
+### 6.2 Term encoding
 
 An actor verb message body is a single CBOR-encoded **term**: either an
 **atom** or a **tuple**. The term format and reply conventions are defined in
@@ -424,10 +426,10 @@ Examples:
 | CBOR | Meaning |
 |------|---------|
 | `":ping"` | Liveness check atom (unfragmented) |
-| `":enter"` | Verb dispatch to a fragment-addressed entity plugin (§10) |
+| `":enter"` | Verb dispatch to a fragment-addressed entity plugin (§9) |
 | `[":enter", "#room"]` | Verb dispatch with an argument |
 
-### 7.3 Normative encoding rules
+### 6.3 Normative encoding rules
 
 1. Actor verb content is always a single CBOR-encoded term (atom
    or tuple).
@@ -439,7 +441,7 @@ Examples:
    implementation detail. JSON returned by Kubo is **never** forwarded to
    peers.
 
-### 7.4 Reply semantics
+### 6.4 Reply semantics
 
 Actor messages are asynchronous and fire-and-forget. An actor MAY reply by
 sending an ordinary message with `reply_to` set to the originating message
@@ -454,21 +456,21 @@ and the message is simply consumed.
 | Error (actor-chosen) | `[:error, "<message>"]` |
 | Liveness reply | `:pong` |
 
-### 7.5 Routing
+### 6.5 Routing
 
 Unfragmented messages (`did:ma:<ipns>`, no `#`) support only the
-`:ping` liveness atom (§6.3). `/ma/inbox/0.0.1` is NOT a CRUD transport —
+`:ping` liveness atom (§5.3). `/ma/inbox/0.0.1` is NOT a CRUD transport —
 structured CRUD operations MUST go through the separate `/ma/crud/0.0.1`
-service (§9).
+service (§8).
 
 Fragment-addressed messages (`did:ma:<ipns>#<fragment>`) are delivered
-directly to the named entity plugin (§10).
+directly to the named entity plugin (§9).
 
 ---
 
-## 8. IPFS publishing service
+## 7. IPFS publishing service
 
-### 8.1 Overview
+### 7.1 Overview
 
 The optional `/ma/ipfs/0.0.1` service allows a caller to delegate IPNS
 publishing to the runtime. This enables browser-based actors (which cannot
@@ -477,10 +479,10 @@ reach Kubo directly) to publish their DID documents.
 The service is enabled by default. It MAY be disabled by operator
 configuration (`ipfs_publisher: false`).
 
-### 8.2 Request format
+### 7.2 Request format
 
 The service accepts two independent message types, each with its own payload
-shape and its own required capability (see §8.3):
+shape and its own required capability (see §7.3):
 
 - `application/vnd.ma.identity.publish.request` — delegated DID-document
   publishing. The payload contains:
@@ -492,10 +494,10 @@ shape and its own required capability (see §8.3):
    - a content-type string describing the payload.
 
 Both are CBOR-encoded envelopes; see `ma-ipfs-service-v1.md` for the
-normative payload definitions. A message ID and replay window (§8.3) provide
+normative payload definitions. A message ID and replay window (§7.3) provide
 replay protection for both types.
 
-### 8.3 Validation
+### 7.3 Validation
 
 Before acting on a request, the runtime MUST:
 
@@ -518,7 +520,7 @@ Before acting on a request, the runtime MUST:
 5. For generic store: validate the CBOR envelope, then store the content bytes
   without creating a direct local pin.
 
-### 8.4 Security
+### 7.4 Security
 
 The IPNS private key in an identity-publish request grants full publishing
 authority over the sender's DID. It MUST be used exactly once and zeroized
@@ -529,7 +531,16 @@ this is why the two message types are gated by separate capabilities.
 
 ---
 
-## 9. CRUD interface
+### 7.5 Runtime root publication
+
+An owner may send `:publish` to `did:ma:<runtime>#root`. The runtime publishes
+the current manifest root CID to IPNS and replies `[:ok, <root-cid>]`. The call
+does not mutate the manifest; it publishes the CID the runtime already holds.
+It is owner-gated and is a runtime hook, not a root world verb.
+
+---
+
+## 8. CRUD interface
 
 Structured CRUD operations (get/set/delete of entities, kinds, config, and
 ACLs) are provided **exclusively** by the `/ma/crud/0.0.1` service — see
@@ -539,9 +550,9 @@ definition (`/`-separated path grammar, GET/SET/DELETE semantics,
 CRUD error-code conventions, including the `not-found` / `*-not-found`
 missing-resource family, are normative in that service specification.
 
-`/ma/inbox/0.0.1` (§6.3, §7) is NOT a CRUD transport. It carries only the
+`/ma/inbox/0.0.1` (§5.3, §6) is NOT a CRUD transport. It carries only the
 `:ping` liveness atom when unfragmented, and entity verb dispatch when
-fragment-addressed (§10). There is no colon/dot-path CRUD grammar layered on
+fragment-addressed (§9). There is no colon/dot-path CRUD grammar layered on
 top of `/ma/inbox/0.0.1` — no such syntax (`:entities.<name>`, `:kinds.<protocol>`,
 `:config.<key>`, or similar) is valid on this service. All CRUD MUST go
 through `/ma/crud/0.0.1`.
@@ -551,14 +562,14 @@ Wire-level sigil conventions used across this specification:
 | Sigil | Meaning |
 |-------|---------|
 | `/path` | CRUD path — `/ma/crud/0.0.1` only |
-| `:verb` | Actor verb/command atom — `/ma/inbox/0.0.1` (§7, §10); e.g. `:ping`, an entity's own verbs |
+| `:verb` | Actor verb/command atom — `/ma/inbox/0.0.1` (§6, §9); e.g. `:ping`, an entity's own verbs |
 | `!verb` | Client-local side-effect command (e.g. operator's `!edit`, `!eval`, `!publish`) — parsed and dispatched entirely client-side, NEVER sent over the wire |
 
 ---
 
-## 10. Fragment routing
+## 9. Fragment routing
 
-### 10.1 Routing rule
+### 9.1 Routing rule
 
 Messages addressed to `did:ma:<ipns>#<fragment>` are delivered to the named
 entity plugin's verb dispatch — the single `on_message` export, used by
@@ -576,9 +587,9 @@ The fragment is the entity's **globally unique bare name** in the manifest
 Fragment-addressed messages are always verb dispatch to the entity plugin.
 There is no CRUD-via-fragment mechanism: entity registration and deletion
 are CRUD operations performed via `/ma/crud/0.0.1`'s `/entities/<name>`
-path (§9), never by sending a message to the fragment address itself.
+path (§8), never by sending a message to the fragment address itself.
 
-### 10.2 Resolution algorithm (normative)
+### 9.2 Resolution algorithm (normative)
 
 1. Extract fragment from `to` DID-URL: `did:ma:<ipns>#<fragment>`.
 2. Look up `entities[fragment]` in the entity registry.
@@ -599,7 +610,7 @@ or opening an outbound transport connection. This local delivery is purely an
 internal routing optimisation: the entity plugin MUST still observe full
 DID-URLs in both `msg.from` and `msg.to`.
 
-### 10.3 Intra-runtime messages
+### 9.3 Intra-runtime messages
 
 Messages created by an entity on **this** runtime and addressed to another
 entity on the same runtime bypass the root ACL transport gate. They are
@@ -611,7 +622,7 @@ This local trust is based on runtime-internal provenance, not on the message's
 free-form `from` string. An inbound transport message MUST NOT bypass the root
 ACL merely because its `from` field names the receiving runtime's DID.
 
-### 10.4 Runtime sender authority
+### 9.4 Runtime sender authority
 
 Entity plugins do not possess independent sender authority. A plugin MAY
 request that its runtime send a message by providing a destination,
@@ -635,18 +646,18 @@ the runtime's own reputation and trust are attached to the message it signs
 or locally attests. Entities supply requested destination and payload; the
 runtime supplies sender authority.
 
-### 10.5 Routing and delivery order
+### 9.5 Routing and delivery order
 
 Every delivery path MUST classify the recipient before attempting remote
 transport delivery. The evaluation order is:
 
 1. Validate the message shape and required fields.
-2. Select the receiving service from the message `type` field (§6.4).
+2. Select the receiving service from the message `type` field (§5.4).
 3. Parse `to` as a full `did:ma` DID-URL. Bare fragments and bare entity
-   names are invalid actor message targets (§10.2).
+   names are invalid actor message targets (§9.2).
 4. Compare `to.base_id()` with the receiving runtime's own base DID.
 5. If the base DID is local and `to` has a fragment, dispatch directly to
-   `entities[fragment]` (§10.2). The runtime MUST NOT open an outbound
+   `entities[fragment]` (§9.2). The runtime MUST NOT open an outbound
    transport connection for this message.
 6. If the base DID is local and `to` has no fragment, handle the message as
    a runtime-level message for the selected service.
@@ -664,9 +675,9 @@ apply the entity's own ACL before dispatch.
 
 ---
 
-## 11. Kinds management
+## 10. Kinds management
 
-### 11.1 Overview
+### 10.1 Overview
 
 The `kinds` registry maps full protocol ID strings to IPLD links to
 `KindNode` objects. Because protocol IDs contain slashes, they are simply
@@ -674,9 +685,9 @@ passed through as-is when building a `/ma/crud/0.0.1` path — e.g. the
 protocol `/ma/stateless/python/0.0.1` is reachable at
 `/kinds/ma/stateless/python/0.0.1`. See
 [ma-crud-service-v1.md](ma-crud-service-v1.md) for GET/SET/DELETE semantics.
-There is no separate kinds grammar on the actor channel; §9 applies.
+There is no separate kinds grammar on the actor channel; §8 applies.
 
-### 11.2 KindNode structure
+### 10.2 KindNode structure
 
 ```yaml
 protocol: /ma/runtime/cast/0.0.1
@@ -696,11 +707,11 @@ attributes:
 - `cid` (optional) — IPLD link to the compiled Wasm module bytes **shared by
   every entity of this kind**. Present for the common case: one binary
   reused across all entities of the kind (this field lives here, not on
-  `EntityNode` §14.1, precisely so it isn't duplicated identically across
+  `EntityNode` §13.1, precisely so it isn't duplicated identically across
   every entity). **Absent** for a kind whose entities each supply their
   *own*, distinct Wasm binary instead (e.g. a generic
   "bring-your-own-compiled-actor" kind) — for those, `EntityNode.behaviour`
-  (§14.1) holds that entity's own Wasm bytes directly, instantiated as-is,
+  (§13.1) holds that entity's own Wasm bytes directly, instantiated as-is,
   never resolved as interpreted text.
   A kind MUST declare exactly one of: `cid` present (shared binary), or
   `cid` absent with entities required to supply `EntityNode.behaviour`
@@ -714,14 +725,14 @@ attributes:
   Only meaningful when `cid` (above) is present. The runtime loads all
   behaviour links in the resolved kind chain base-first, then appends the
   entity's own `EntityNode.behaviour` if present, and delivers the combined
-  source text via the `:set-behaviour` signal (§14.2). A derived kind's
+  source text via the `:set-behaviour` signal (§13.2). A derived kind's
   behaviour source must be valid input for the executable host it inherits
   from its base kind. Kinds with no scriptable behaviour (including kinds
   with no shared `cid` at all) simply omit this field.
 
   `attributes.stateful` is the authoritative source for whether a kind is
   stateful. The runtime uses this to load persisted state and fire the
-  `:set-state` signal as applicable on load (§14.2), and persist state
+  `:set-state` signal as applicable on load (§13.2), and persist state
   after each `on_message` dispatch. Statelessness exists purely to avoid
   needlessly persisting/publishing state to IPFS for plugins that never
   need it — since content is encrypted, even identical plaintext state
@@ -737,7 +748,7 @@ attributes:
 There is no `api`/`lifecycle` field anymore — an earlier draft had both,
 enumerating which of five separately-named lifecycle exports a kind
 provided and in what order the runtime should invoke them. Both fields
-are gone along with the exports they described (§14.2): every kind
+are gone along with the exports they described (§13.2): every kind
 exports exactly `on_message` and `on_signal`, always, and which of the
 five lifecycle signals actually does anything for a given entity is
 determined purely by data availability (does state exist? does a
@@ -748,26 +759,37 @@ do for a particular signal simply no-ops on it.
 `behaviour` (above) is additionally meaningful only for kinds whose shared
 binary interprets source text; in which case `host_functions` additionally
 requires `ma_ipfs_include` if the language supports library composition
-(ma-scheme does — see ma-scheme-v1.md §11.1) — see §14.2.2.
+(ma-scheme does — see ma-scheme-v1.md §10.1) — see §13.2.2.
 
 ---
 
-## 12. Config management
+## 11. Config management
 
 Runtime configuration is read and written via the `/ma/crud/0.0.1` service
 under the `/config` namespace (e.g. `/config/i18n`) — see
 [ma-crud-service-v1.md](ma-crud-service-v1.md) for GET/SET/DELETE semantics.
-There is no separate config grammar on the actor channel; §9 applies.
+There is no separate config grammar on the actor channel; §8 applies.
 
 Some configuration keys are protected (never exposed or writable via CRUD,
 e.g. secret material) and writes to manifest-backed keys require the
-appropriate capability in the root ACL (§13). These policies are
+appropriate capability in the root ACL (§12). These policies are
 implementation-defined and out of scope for this wire-protocol
 specification.
 
+Two manifest config keys configure the runtime ctx:
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `root` | `did:ma:<runtime>#root` | full DID-URL of the local root actor |
+| `start` | `did:ma:<runtime>#concourse` | full DID-URL of the default entry target |
+
+The runtime ctx publishes `root` as `root` and `start` as `entrance`. They are
+the same values under two names: `start` is the config key, `entrance` the wire
+key. Boot writes both defaults into `manifest.config` when they are absent.
+
 ---
 
-## 13. ACL and capabilities model
+## 12. ACL and capabilities model
 
 All access control in the runtime uses a **capabilities model**: every
 operation a caller can perform is guarded by a named capability string.
@@ -779,7 +801,7 @@ every allow, including the wildcard.
 
 ---
 
-### 13.1 AclMap format
+### 12.1 AclMap format
 
 An `AclMap` is a flat YAML object. Each key is a **principal**: a full DID,
 a local-actor key (`#` or `#<fragment>`), a group key beginning with `+`,
@@ -797,7 +819,7 @@ There is no "grant-by-capability" notation. All grants are per-principal.
 Groups are referenced as **principals** using the flat `+<name>` prefix,
 where `<name>` is looked up directly in the runtime's named group registry
 — `manifest.grp`, a map from group name to an IPLD link to a plain flat
-list of member DIDs (CRUD-addressed as `/grp/<name>`, §9). There is no
+list of member DIDs (CRUD-addressed as `/grp/<name>`, §8). There is no
 nested path and no `#fragment` in a group reference — `+<name>` is the only
 supported group-reference syntax:
 
@@ -809,18 +831,18 @@ supported group-reference syntax:
 The special group name `"owners"` (`/grp/owners`) is the runtime's
 authoritative owner list — same storage as any other group, no special
 resolution logic — but it is protected against deletion (the entry may be
-set to an empty list, but never removed via CRUD). See §13.6 for the
+set to an empty list, but never removed via CRUD). See §12.6 for the
 manifest location.
 
 A `+group` entry works exactly like a DID entry: the runtime resolves group
 membership by looking up `<name>` in the named group registry and, if the
 caller is listed as a member, applies that entry's capabilities. This is a
 synchronous, in-memory cache lookup in the reference runtime — no message
-dispatch, no round-trip. See §13.4 for the full evaluation order.
+dispatch, no round-trip. See §12.4 for the full evaluation order.
 
 ---
 
-### 13.2 Canonical YAML format
+### 12.2 Canonical YAML format
 
 Implementations MUST serialise and accept ACL maps in this exact form:
 
@@ -848,20 +870,20 @@ Serialisation rules (normative):
 
 ---
 
-### 13.3 Built-in capability strings
+### 12.3 Built-in capability strings
 
 The following capability strings have normative meanings at the transport
-layer. They MUST NOT be used as entity names (see §16).
+layer. They MUST NOT be used as entity names (see §15).
 
 | Capability | Layer | Meaning |
 |------------|-------|---------|
-| `"ipfs"` | Transport | Enforced. Required for `application/vnd.ma.ipfs.request` (generic content storage) on `/ma/ipfs/0.0.1` (§8). Bypassed for owners. |
-| `"identity-publish"` | Transport | Enforced. Required for `application/vnd.ma.identity.publish.request` (DID-document publishing) on `/ma/ipfs/0.0.1` (§8). Independent of `"ipfs"` — granting one does not grant the other. Bypassed for owners. |
-| `"crud"` | Transport | Enforced. Required to send to `/ma/crud/0.0.1` (§9). Bypassed for owners. This is the **only** gate most CRUD operations receive — see the note below. |
-| `"inbox"` | Transport | Reserved, **not enforced** by the reference runtime. `/ma/inbox/0.0.1` has no ACL check at all (§6.3); this string exists only for implementations that choose to gate inbox delivery themselves. |
+| `"ipfs"` | Transport | Enforced. Required for `application/vnd.ma.ipfs.request` (generic content storage) on `/ma/ipfs/0.0.1` (§7). Bypassed for owners. |
+| `"identity-publish"` | Transport | Enforced. Required for `application/vnd.ma.identity.publish.request` (DID-document publishing) on `/ma/ipfs/0.0.1` (§7). Independent of `"ipfs"` — granting one does not grant the other. Bypassed for owners. |
+| `"crud"` | Transport | Enforced. Required to send to `/ma/crud/0.0.1` (§8). Bypassed for owners. This is the **only** gate most CRUD operations receive — see the note below. |
+| `"inbox"` | Transport | Reserved, **not enforced** by the reference runtime. `/ma/inbox/0.0.1` has no ACL check at all (§5.3); this string exists only for implementations that choose to gate inbox delivery themselves. |
 | `"*"` (in Allow set) | Any | Grants all capabilities for this principal |
 
-Beyond the two ad-hoc checks in §13.7 (entity delete requires `delete` +
+Beyond the two ad-hoc checks in §12.7 (entity delete requires `delete` +
 `entities`; entity upsert requires the entity's own `kind` protocol ID as a
 capability), the reference runtime does **not** enforce separate `read`,
 `create`, `update`, or `kinds` capabilities anywhere. Kind management,
@@ -872,7 +894,7 @@ implementations or entity-level ACLs that want finer-grained checks, but
 authors MUST NOT assume the reference runtime enforces them at the CRUD
 transport layer.
 
-Entity-level ACLs (§13.7) are a separate mechanism: each entity
+Entity-level ACLs (§12.7) are a separate mechanism: each entity
 carries its own named `AclMap` (`entity.acl` → `acls.<name>`), which is
 consulted for fragment-addressed `/ma/inbox/0.0.1` verb dispatch and
 uses arbitrary capability strings (typically verb names, e.g.
@@ -884,7 +906,7 @@ Entity-level ACLs may use arbitrary strings as capability names
 
 ---
 
-### 13.4 Evaluation algorithm (normative)
+### 12.4 Evaluation algorithm (normative)
 
 This section defines the **mandatory evaluation order** for implementations.
 Deviation from this order produces incorrect deny-wins semantics.
@@ -917,7 +939,7 @@ if A["*"] exists:
         return DENY
 
 # Step 3 — Group principal scan (+prefix keys only; synchronous cache
-# lookup in the reference runtime, see §13.1)
+# lookup in the reference runtime, see §12.1)
 # 3a: deny groups — checked first, deny wins
 for each key in A where key.starts_with("+") and A[key] is Deny:
     if normalised ∈ resolve_group(key):
@@ -945,7 +967,7 @@ return DENY
    passes as soon as the caller holds any one of them.
 ---
 
-### 13.5 Performance guidance
+### 12.5 Performance guidance
 
 | Pattern | Cost | Use when |
 |---------|------|----------|
@@ -959,14 +981,14 @@ Rules of thumb:
 
 ---
 
-### 13.6 ACL locations
+### 12.6 ACL locations
 
 The ACL document and named group registry live at the manifest root:
 
 | Location | Type | Purpose |
 |----------|------|---------|
-| Root `.acl` | CID | Transport gate for the whole runtime (§13.7) |
-| `.grp.<name>` | CID | Named group registry entry (§13.1), a plain `Vec<String>` of member DIDs. CRUD-addressed as `/grp/<name>` (§9). The `"owners"` entry is the runtime's authoritative owner list. |
+| Root `.acl` | CID | Transport gate for the whole runtime (§12.7) |
+| `.grp.<name>` | CID | Named group registry entry (§12.1), a plain `Vec<String>` of member DIDs. CRUD-addressed as `/grp/<name>` (§8). The `"owners"` entry is the runtime's authoritative owner list. |
 
 Updating the ACL requires only replacing the CID at this location —
 no manifest republish needed.
@@ -984,9 +1006,9 @@ identified by a matching `reply_to` field SHOULD bypass inbound ACL filtering.
 
 ---
 
-### 13.7 Entity management capabilities
+### 12.7 Entity management capabilities
 
-Beyond the blanket `crud` transport gate (§13.3), the root ACL enforces
+Beyond the blanket `crud` transport gate (§12.3), the root ACL enforces
 exactly two additional checks for entity management — they are **not**
 symmetric:
 
@@ -1020,9 +1042,9 @@ With this ACL, `did:ma:bahner` may:
 
 ---
 
-## 14. Entities
+## 13. Entities
 
-### 14.1 EntityNode structure
+### 13.1 EntityNode structure
 
 An `EntityNode` is an IPLD DAG-CBOR object stored separately from the
 manifest and linked via `{ "/": "<cid>" }`.
@@ -1030,7 +1052,7 @@ manifest and linked via `{ "/": "<cid>" }`.
 | Attribute | Required | Description |
 |-----------|----------|-------------|
 | `kind` | yes | Full protocol ID of the kind (e.g. `/ma/stateless/python/0.0.1`) |
-| `behaviour` | no | IPLD link (CID) — this entity's own content reference. Its **meaning** depends on `KindNode.cid` (§11.2): if the kind declares a shared `cid`, this is per-entity interpreted source text appended after all kind-level behaviour layers and fed to that shared binary (e.g. the ma-scheme case). If the kind has **no** shared `cid` at all, this is instead the entity's **own Wasm binary bytes**, instantiated directly — never interpreted. Present only where the kind requires it; absent otherwise. |
+| `behaviour` | no | IPLD link (CID) — this entity's own content reference. Its **meaning** depends on `KindNode.cid` (§10.2): if the kind declares a shared `cid`, this is per-entity interpreted source text appended after all kind-level behaviour layers and fed to that shared binary (e.g. the ma-scheme case). If the kind has **no** shared `cid` at all, this is instead the entity's **own Wasm binary bytes**, instantiated directly — never interpreted. Present only where the kind requires it; absent otherwise. |
 | `state` | no | IPLD link (CID) to persisted state bytes (stateful only) |
 | `wasi` | no | Boolean; WASI capability snapshot (default `false`) |
 
@@ -1047,7 +1069,7 @@ wasi: true
 Example — an entity of a shared-binary scriptable kind, referencing
 per-entity source text that is appended after all kind-level behaviour
 layers plus a per-instance `:init` signal payload supplied only at creation
-time (§14.2.1 — not persisted on the `EntityNode` at all):
+time (§13.2.1 — not persisted on the `EntityNode` at all):
 
 ```yaml
 kind: /ma/scheme/actor/0.0.1
@@ -1081,13 +1103,13 @@ wasi: true
 - Readers MUST accept both a missing `state` and `state: null`.
 - `wasi` MUST NOT be derived dynamically per call; it is snapshotted at
   bootstrap/creation time.
-- An entity of a kind with no shared `KindNode.cid` (§11.2) MUST supply
+- An entity of a kind with no shared `KindNode.cid` (§10.2) MUST supply
   `behaviour`; the runtime rejects creation/load otherwise.
 
-### 14.2 Plugin ABI
+### 13.2 Plugin ABI
 
 Before any export runs, the runtime loads Wasm bytes per `KindNode.cid`'s
-presence (§11.2): a shared binary if `cid` is set, or this entity's own
+presence (§10.2): a shared binary if `cid` is set, or this entity's own
 binary from `EntityNode.behaviour` if not. Every kind — stateless or
 stateful, no exceptions — exports **exactly two** functions:
 
@@ -1100,7 +1122,7 @@ There is no per-kind declaration of which lifecycle stages a kind
 "supports." An earlier draft of this specification had five additional,
 separately-named exports (`set_state`/`set_behaviour`/`do_init`/
 `do_start`/`do_shutdown`), each optionally listed in `KindNode.api`/
-`KindNode.lifecycle` (§11.2). All five, and both of those `KindNode`
+`KindNode.lifecycle` (§10.2). All five, and both of those `KindNode`
 fields, have been removed entirely — collapsed into the single
 `on_signal` export above. Whether a given signal actually does anything
 for a given entity is determined purely by data availability, never by
@@ -1109,8 +1131,8 @@ anything a kind declares:
 | Signal | Argument | Fires when |
 |--------|-----------|-------------|
 | `:set-state` | persisted state bytes | Only if persisted state already exists for this entity (never on a brand-new entity's very first load) |
-| `:set-behaviour` | composed behaviour text (kind layers base-first, then the entity's own source) | Only if the resolved kind behaviour chain or `EntityNode.behaviour` supplies source (§14.2.2) |
-| `:init` | opaque, kind-defined creation payload (§14.2.1) | Only on this entity's very first ever load, after `:set-state`/`:set-behaviour` above. Never fires again on any later reload. |
+| `:set-behaviour` | composed behaviour text (kind layers base-first, then the entity's own source) | Only if the resolved kind behaviour chain or `EntityNode.behaviour` supplies source (§13.2.2) |
+| `:init` | opaque, kind-defined creation payload (§13.2.1) | Only on this entity's very first ever load, after `:set-state`/`:set-behaviour` above. Never fires again on any later reload. |
 | `:start` | none | Every load, unconditionally, after `:init` (if this is genesis) or immediately after `:set-state`/`:set-behaviour` (on a reload) |
 | `:shutdown` | none | Best-effort, once, before an entity is torn down (e.g. graceful runtime shutdown). Not guaranteed on a crash or non-graceful termination. |
 
@@ -1152,43 +1174,43 @@ addressable by a racing caller.
 The return value of every export is **ignored**. Plugins communicate
 outbound via host functions only.
 
-#### 14.2.1 Creation payload
+#### 13.2.1 Creation payload
 
 A caller creating a new entity MAY supply an additional, opaque
 **creation payload** alongside the usual `kind`/`acl` fields of the
 creation request — delivered via the `:init` signal (above) if this is
 the entity's first ever load. This payload is:
 
-- **Not** part of the persisted `EntityNode` (§14.1) — it exists only for
+- **Not** part of the persisted `EntityNode` (§13.1) — it exists only for
   the single `:init` signal and is discarded afterward; whatever the kind
   wants to keep from it, it persists itself via `ma_set_state` during that
   same `:init` handling.
 - **Opaque to the runtime** — exactly like state bytes, the runtime never
   parses or validates its shape. Its schema is entirely kind-defined. It
-  has nothing to do with behaviour source (§14.2.2) — for kinds that
-  declare `behaviour` (§11.2), this payload is used purely to seed initial
+  has nothing to do with behaviour source (§13.2.2) — for kinds that
+  declare `behaviour` (§10.2), this payload is used purely to seed initial
   *state* (e.g. `(set-prop! "owner" "did:ma:me")` for an ma-scheme kind —
   see [ma-scheme-v1.md §3.3](ma-scheme-v1.md#33-the-init-signal--host-mechanical-genesis-only)).
   This is deliberately the **most specific** of three tiers of reuse: the
   kind (`KindNode.cid`) is the most generic (a compiled binary usable for
-  any purpose), the behaviour (§14.2.2) is a reusable template an author
+  any purpose), the behaviour (§13.2.2) is a reusable template an author
   writes once and applies to many entities, and the creation payload is
   what makes one particular entity instance unique.
 - A kind MAY require this payload to be present and reject creation with a
   clear error if it is missing or malformed, if it has no sensible default
   behaviour for an uninitialised instance.
 
-#### 14.2.2 Behaviour resolution
+#### 13.2.2 Behaviour resolution
 
 This section covers the **shared-binary** case only — kinds that declare
 `KindNode.cid` (a shared binary) and may declare `KindNode.behaviour`
 (kind-level source text), letting each of their entities carry its *own*
 interpreted source, separate from that shared Wasm binary. For kinds with **no** shared `cid` at all,
 `EntityNode.behaviour` instead holds the entity's own Wasm bytes directly
-(§14.1) — there is no "resolution" step, no text, and none of this
+(§13.1) — there is no "resolution" step, no text, and none of this
 section applies.
 
-**Storage.** `EntityNode.behaviour` (§14.1) is a **single** IPLD link — a
+**Storage.** `EntityNode.behaviour` (§13.1) is a **single** IPLD link — a
 reference into content the runtime can fetch (e.g. via its own Kubo
 access). A kind may additionally declare `KindNode.behaviour`; a derived kind's
 resolved `behaviour_chain` lists its kind layers base-first.
@@ -1197,12 +1219,12 @@ resolved `behaviour_chain` lists its kind layers base-first.
 scanning, no directive processing.** It fetches each kind-level behaviour link
 in the resolved chain (base-first), then the entity's own `EntityNode.behaviour`
 if present, concatenates the resulting UTF-8 text, and delivers the whole text
-via the `:set-behaviour` signal (§14.2). This is ordinary source concatenation,
+via the `:set-behaviour` signal (§13.2). This is ordinary source concatenation,
 not fetching or parsing on the dialect's behalf: each layer is expanded into the
 same scripting environment, so kind-level `extends`/`behaviour` share one
 namespace. Multi-piece library composition within ma-scheme (a shared library
 plus an entity-specific script) remains the dialect's own `ma-include-ipfs`
-primitive ([ma-scheme-v1.md §11.1](ma-scheme-v1.md#111-ma-include-ipfs--top-level-only-library-composition)),
+primitive ([ma-scheme-v1.md §10.1](ma-scheme-v1.md#111-ma-include-ipfs--top-level-only-library-composition)),
 not something this runtime layer resolves on the dialect's behalf. (An earlier
 draft of this specification had the runtime itself scan fetched content for
 `#/ipfs/<cid>`/`#/ipns/<key>` directive lines and recursively splice them before
@@ -1210,36 +1232,36 @@ ever delivering it — that mechanism has been removed. Composition now happens
 *inside* the scripting language, visibly, at the author's explicit choice, not
 via runtime-level text-preprocessing invisible to the dialect.)
 
-This composes cleanly with the three-tier reuse model (§14.2.1): the
+This composes cleanly with the three-tier reuse model (§13.2.1): the
 **kind** (`KindNode.cid`) is the generic compiled binary, the
 **behaviour** (this single reference) is a reusable template an author
 writes once — using `ma-include-ipfs` internally to pull in any shared
 library it needs — and applies to every entity created from it, and the
-**`:init` creation payload** (§14.2.1) is evaluated once, at genesis, to
+**`:init` creation payload** (§13.2.1) is evaluated once, at genesis, to
 specialise one particular instance — see [ma-scheme-v1.md §3.3](ma-scheme-v1.md#33-the-init-signal--host-mechanical-genesis-only).
 
-**Host functions** (declared in `KindNode.host_functions`, §11.2, only by
+**Host functions** (declared in `KindNode.host_functions`, §10.2, only by
 kinds that declare `behaviour`):
 
 | Function | Signature | Description |
 |----------|-----------|--------------|
-| `ma_ipfs_include` | `(Bytes) → Bytes` | Fetches the content at a reference (`/ipfs/<cid>`: plain content-addressed fetch; `/ipns/<key>`: resolve then fetch), returning it as UTF-8 text. A single, flat fetch — no recursion, no directive scanning, no notion of ma-scheme syntax at all. This is a dumb "give me the bytes at this reference" primitive; the recursive expansion algorithm (depth limit, cycle guard, splicing into the current environment) is entirely the guest's own responsibility, implementing [ma-scheme-v1.md §11.1](ma-scheme-v1.md#111-ma-include-ipfs--top-level-only-library-composition) by calling this host function once per reference it encounters |
+| `ma_ipfs_include` | `(Bytes) → Bytes` | Fetches the content at a reference (`/ipfs/<cid>`: plain content-addressed fetch; `/ipns/<key>`: resolve then fetch), returning it as UTF-8 text. A single, flat fetch — no recursion, no directive scanning, no notion of ma-scheme syntax at all. This is a dumb "give me the bytes at this reference" primitive; the recursive expansion algorithm (depth limit, cycle guard, splicing into the current environment) is entirely the guest's own responsibility, implementing [ma-scheme-v1.md §10.1](ma-scheme-v1.md#111-ma-include-ipfs--top-level-only-library-composition) by calling this host function once per reference it encounters |
 
 There is no host function that lets a script read back its own
 `EntityNode.behaviour` content or change its own or any other entity's
 behaviour reference — an earlier draft had `ma_get_behaviour`/
 `ma_get_behaviour_cid`/`ma_set_behaviour_cid` for exactly this, including a
 queued-mutation-and-republish mechanism mirroring `ma_create_entity`/
-`ma_delete_entity` (§14.4). All three, and the republish machinery behind
+`ma_delete_entity` (§13.4). All three, and the republish machinery behind
 them, have been removed: an entity's behaviour reference is immutable from
 within ma-scheme for its entire lifetime (see
-[ma-scheme-v1.md §11](ma-scheme-v1.md#11-behaviour-composition)) — it only
+[ma-scheme-v1.md §10](ma-scheme-v1.md#11-behaviour-composition)) — it only
 ever changes via ordinary external CRUD followed by a reload. A script
 that needs its own behaviour reference (not its fetched content) reads it
 from config instead — see `"behaviour"` in
-[ma-scheme-v1.md §9.1](ma-scheme-v1.md#91-config--ma-get-config-key-read-only).
+[ma-scheme-v1.md §8.1](ma-scheme-v1.md#91-config--ma-get-config-key-read-only).
 
-### 14.3 `CastInput` encoding
+### 13.3 `CastInput` encoding
 
 Only `on_message` receives a CBOR-encoded `CastInput` value:
 
@@ -1264,7 +1286,7 @@ this entity) and related runtime-assigned values (`id`, `kind`, `cid`,
 `behaviour`, `runtime`, `iroh_node_id`, `started_at`, `parent`) are
 delivered via the Extism plugin's own config map (read with
 `ma-get-config-key`, see
-[ma-scheme-v1.md §9.1](ma-scheme-v1.md#91-config)), set once at load time —
+[ma-scheme-v1.md §8.1](ma-scheme-v1.md#91-config)), set once at load time —
 not re-sent with every `CastInput`. `behaviour` (present only for kinds
 that declare `KindNode.behaviour`) is `EntityNode.behaviour`'s reference
 string, a snapshot taken at load time — not the fetched/expanded text, and
@@ -1273,17 +1295,17 @@ the entity's next reload.
 
 The other export, `on_signal`, receives a CBOR-encoded signal term instead
 of a `CastInput` — a bare atom or a two-element array, exactly matching
-the shape of a message dispatch term (§14.2):
+the shape of a message dispatch term (§13.2):
 
 | Signal term | Meaning |
 |--------|----------|
 | `["set-state", bytes]` | Raw persisted state bytes |
-| `["set-behaviour", text]` | Raw resolved, composed behaviour text (§14.2.2) |
-| `["init", payload]` | Raw, opaque creation payload (§14.2.1); byte layout is entirely kind-defined |
+| `["set-behaviour", text]` | Raw resolved, composed behaviour text (§13.2.2) |
+| `["init", payload]` | Raw, opaque creation payload (§13.2.1); byte layout is entirely kind-defined |
 | `"start"` | No associated data |
 | `"shutdown"` | No associated data |
 
-### 14.4 Host functions
+### 13.4 Host functions
 
 Host functions are registered in the `extism:host/user` namespace. Only the
 functions listed in the kind's `host_functions` field are registered for a
@@ -1359,7 +1381,7 @@ Return value: ignored.
 
 Available only to scriptable shared-binary kinds whose language supports
 library composition (ma-scheme does, via `ma-include-ipfs`, ma-scheme-v1.md
-§11.1).
+§10.1).
 
 ```
 ma_ipfs_include(Bytes) → Bytes  ; raw UTF-8 reference bytes (e.g. "#/ipfs/bafy...")
@@ -1372,15 +1394,15 @@ in this specification — an earlier draft had all three, including a
 queued-mutation-and-republish mechanism mirroring `ma_create_entity`/
 `ma_delete_entity` below. They have been removed entirely: an entity's
 behaviour reference is immutable from within ma-scheme (see
-[ma-scheme-v1.md §11](ma-scheme-v1.md#11-behaviour-composition)) — a
+[ma-scheme-v1.md §10](ma-scheme-v1.md#11-behaviour-composition)) — a
 script that needs its own reference reads it from config instead (`"self"`
-style key, §14.3).
+style key, §13.3).
 
-### 14.5 Kind enforcement rules
+### 13.5 Kind enforcement rules
 
 - An entity **MUST** reference an existing kind.
 - The runtime **MUST** verify that a plugin implements both required
-  exports, `on_message` and `on_signal` (§14.2).
+  exports, `on_message` and `on_signal` (§13.2).
 - The runtime **MUST NOT** register host functions beyond those listed in the
   kind's `host_functions`.
 - `wasi` in an entity is an explicit snapshot of the capability from the
@@ -1389,9 +1411,9 @@ style key, §14.3).
 
 ---
 
-## 15. Development
+## 14. Development
 
-### 15.1 Writing a plugin
+### 14.1 Writing a plugin
 
 A 間 entity plugin is an Extism Wasm module. Any language with an Extism SDK
 may be used (Python, Rust, Go, C, etc.).
@@ -1414,7 +1436,7 @@ def on_message():
 The plugin is compiled to Wasm using the language-specific Extism toolchain
 (e.g. `extism-py` for Python).
 
-### 15.2 Building and publishing a plugin
+### 14.2 Building and publishing a plugin
 
 1. **Compile to Wasm.** Use the Extism toolchain for your language.
 2. **Add to IPFS.** Upload the Wasm bytes via `ipfs add` or Kubo's
@@ -1425,11 +1447,11 @@ The plugin is compiled to Wasm using the language-specific Extism toolchain
    `/ma/crud/0.0.1` (see [ma-crud-service-v1.md](ma-crud-service-v1.md)).
 5. **Create an EntityNode.** Author a YAML file referencing the kind (the
    Wasm binary itself is referenced once, on the `KindNode`, not repeated
-   per entity — §11.2, §14.1); publish to IPFS as DAG-CBOR.
+   per entity — §10.2, §13.1); publish to IPFS as DAG-CBOR.
 6. **Register the entity.** Place the entity in the manifest via the
    runtime's CRUD interface or via a new bootstrap.
 
-### 15.3 Bootstrap workflow
+### 14.3 Bootstrap workflow
 
 The reference implementation supports a YAML bootstrap file that defines the
 full initial manifest:
@@ -1455,22 +1477,22 @@ Rules:
   Running `ma --gen-root-cid bootstrap.yaml` publishes all `KindNode` and
   `AclMap` objects to IPFS, builds the manifest DAG, and prints the root CID.
 
-### 15.4 Kind-plugin validation
+### 14.4 Kind-plugin validation
 
 At bootstrap and at kind upsert time, the runtime SHOULD verify that the
-plugin Wasm module exports both `on_message` and `on_signal` (§14.2).
+plugin Wasm module exports both `on_message` and `on_signal` (§13.2).
 This catches mismatches between the kind descriptor and the actual module
 before any messages are dispatched.
 
 ---
 
-## 16. Reserved names registry
+## 15. Reserved names registry
 
 The following names are reserved and MUST NOT be used as
 entity key names (with or without `#` prefix), or user-defined capability
 strings at the root manifest level.
 
-### 16.1 Reserved system keys (manifest top level)
+### 15.1 Reserved system keys (manifest top level)
 
 These names are used as structural keys in the `RuntimeManifest`.
 They MUST NOT be used as entity key names:
@@ -1484,9 +1506,9 @@ They MUST NOT be used as entity key names:
 | `lang` | Locale file links |
 | `protocol` | Runtime protocol identifier |
 
-### 16.2 Reserved capability strings (transport and CRUD layer)
+### 15.2 Reserved capability strings (transport and CRUD layer)
 
-These names are used as built-in capability strings (§13.3). They MUST NOT
+These names are used as built-in capability strings (§12.3). They MUST NOT
 be used as entity names because they would be ambiguous with capability
 grants in ACL entries:
 
@@ -1494,11 +1516,11 @@ grants in ACL entries:
 |------|---------|
 | `ipfs` | Access to `/ma/ipfs/0.0.1` (enforced) |
 | `crud` | Access to `/ma/crud/0.0.1` (enforced; the only gate on most CRUD operations) |
-| `inbox` | Reserved for inbox ACL gating; **not enforced** by the reference runtime (§6.3) |
-| `entities` | Used (with `delete`) by the reference runtime's entity-delete check (§13.7) |
+| `inbox` | Reserved for inbox ACL gating; **not enforced** by the reference runtime (§5.3) |
+| `entities` | Used (with `delete`) by the reference runtime's entity-delete check (§12.7) |
 | `read`, `create`, `update`, `kinds` | Reserved names; not currently enforced anywhere in the reference runtime |
 
-### 16.3 Caution: names resembling service endpoints
+### 15.3 Caution: names resembling service endpoints
 
 Entity names that match, abbreviate, or closely resemble a service name
 create ambiguity in logs, tooling, ACL authoring, and future protocol
@@ -1514,7 +1536,7 @@ extensions. Operators SHOULD avoid the following as entity names:
   The runtime SHOULD warn (and MAY reject) entity creation where the name
   matches a known protocol ID path segment from its own `kinds` registry.
 
-### 16.4 Reserved entity fragment names
+### 15.4 Reserved entity fragment names
 
 The following entity fragment names are reserved for standard runtime actors
 and MUST NOT be used for user-defined entities. Their wire interfaces are
@@ -1528,12 +1550,12 @@ specified in [ma-standard-actors-v1.md](ma-standard-actors-v1.md).
 `entrance` is a runtime ctx key, not an entity fragment, and is not reserved
 here. Profiles define its meaning.
 
-### 16.5 Enforcement
+### 15.5 Enforcement
 
 - The runtime MUST reject any attempt to create an entity whose
-  name (stripped of `#` prefix) appears in §16.1, §16.2, or §16.4.
+  name (stripped of `#` prefix) appears in §15.1, §15.2, or §15.4.
 - The runtime MUST reject any `acl` document where a YAML key in the
-  capability position matches a reserved system key from §16.1.
+  capability position matches a reserved system key from §15.1.
 - Validators (generators, linters) SHOULD flag reserved names at build time.
 - The reserved list MAY be extended in future minor versions of this
   specification.

@@ -208,7 +208,7 @@ deleting an entity requires `delete` + `entities`, and registering/replacing
 an entity requires the entity's own `kind` protocol ID as a capability.
 Kind management, config management, and ACL-document management currently
 require nothing beyond the blanket `crud` capability — see
-[ma-runtime-v1.md §13.3](ma-runtime-v1.md#133-built-in-capability-strings).
+[ma-runtime-v1.md §12.3](ma-runtime-v1.md#123-built-in-capability-strings).
 
 ---
 
@@ -253,7 +253,7 @@ against the root ACL before anything else:
   the reference runtime. Fragment-addressed messages are instead checked
   against the target entity's own ACL, using the term's verb atom as the
   required capability (see
-  [ma-runtime-v1.md §6.3](ma-runtime-v1.md#63-inbox-service--mainbox001)).
+  [ma-runtime-v1.md §5.3](ma-runtime-v1.md#53-inbox-service--mainbox001)).
 
 Owners bypass all of the above unconditionally.
 

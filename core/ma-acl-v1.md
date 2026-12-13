@@ -58,7 +58,7 @@ The mechanism implemented by the reference runtime is a flat `+<name>`
 principal (no nested path, no `#fragment`), resolved by looking up `<name>`
 in a runtime-maintained named group registry — a manifest-stored map from
 group name to an IPLD link to a plain list of member DIDs. See
-[ma-runtime-v1.md §13.1](../runtime/ma-runtime-v1.md#131-aclmap-format) for
+[ma-runtime-v1.md §12.1](../runtime/ma-runtime-v1.md#121-aclmap-format) for
 the registry's storage location and format. Other implementations MAY
 define different group-reference syntaxes and resolution mechanisms.
 
@@ -68,7 +68,7 @@ runtime, resolution is a synchronous, in-memory cache lookup — no message
 dispatch, no round-trip — but it is still evaluated as a separate pass from
 the synchronous direct/wildcard checks in §7, since arbitrary
 implementations MAY resolve groups by other means (including asynchronous
-ones). See [ma-runtime-v1.md §13.4](../runtime/ma-runtime-v1.md#134-evaluation-algorithm-normative)
+ones). See [ma-runtime-v1.md §12.4](../runtime/ma-runtime-v1.md#124-evaluation-algorithm-normative)
 for the reference runtime's full evaluation order, including group
 expansion.
 
@@ -131,7 +131,7 @@ Serialisation rules (normative):
 
 The following capability strings have normative meanings at the transport and
 resource-allocation layer. They MUST NOT be used as entity
-names (see [ma-runtime-v1.md §16](../runtime/ma-runtime-v1.md)).
+names (see [ma-runtime-v1.md §15](../runtime/ma-runtime-v1.md)).
 
 | Capability | Layer | Meaning |
 |------------|-------|---------|

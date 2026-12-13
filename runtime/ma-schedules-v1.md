@@ -1,8 +1,8 @@
 # ma-schedules-v1 — Entity Schedule Specification
 
 **Status:** Recommendation
-**Version:** 1.1.0
-**Date:** 20 July 2026
+**Version:** 1.1.1
+**Date:** 13 December 2026
 
 ---
 
@@ -28,7 +28,7 @@ Schedules are registered **dynamically at runtime** by sending a message to
 the `#scheduler` system actor. There is no static schedule declaration in
 `EntityNode`. A plugin that needs a schedule typically registers it from its
 lifecycle `:start` hook (§6 below; fired on every load, per
-[ma-runtime-v1.md §14.2](ma-runtime-v1.md#142-plugin-abi)) on every startup.
+[ma-runtime-v1.md §13.2](ma-runtime-v1.md#132-plugin-abi)) on every startup.
 That lifecycle hook is only the registration point: the timer-fired
 invocation itself is sent later by `#scheduler` as an ordinary message to the
 registering entity.
@@ -63,7 +63,7 @@ Five schedule types are defined:
 |------|---------------|-----------|
 | `:cron` | 6-field cron string or English spec | Fires on schedule indefinitely. |
 | `:interval` | Duration string | Fires every N seconds indefinitely. |
-| `:at` | Unix timestamp (ms, integer) | Fires once; if in the past, fires immediately. |
+| `:at` | Unix timestamp (seconds, integer) | Fires once; if in the past, fires immediately. |
 | `:in` | Duration string | Fires once after the delay; removed after firing. |
 | `:random` | `max_secs` (integer ≥ 1) | Fires after a random 1–N second delay, then self-reschedules. |
 
@@ -351,7 +351,7 @@ While handling lifecycle `:start`, the plugin sends two messages to
 
 ```cbor
 ["scratch", ":random", 300, ":scratch", "left_ear"]
-["wake-once", ":at", 1748700000000, ":wake"]
+["wake-once", ":at", 1748700000, ":wake"]
 ```
 
 ### 8.3 Garden entity — grow with arguments every 30 minutes

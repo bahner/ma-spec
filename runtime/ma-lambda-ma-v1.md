@@ -1,7 +1,7 @@
 # ma-lambda-ma-v1 - Lambda-ma World Profile
 
 **Status:** Recommendation
-**Version:** 0.31.17
+**Version:** 0.31.19
 **Date:** 13 December 2026
 
 ## Abstract
@@ -47,17 +47,9 @@ conforming, and passage traversal MUST NOT require it (section 5).
 ## 2. Runtime
 
 The world profile extends the runtime surface defined in
-[ma-runtime-v1.md](ma-runtime-v1.md) with the `entrance` value and the optional
-`house` service.
+[ma-runtime-v1.md](ma-runtime-v1.md) with the optional `house` service.
 
-### 2.1 Entrance
-
-`entrance` is a full room DID-URL in the runtime ctx. It names the room a client
-enters when it has no address of its own, and defaults to the configured start
-room, conventionally `did:ma:<runtime>#concourse`. Root's `:enter` discovery is
-defined in 3.6.
-
-### 2.2 House (optional)
+### 2.1 House (optional)
 
 The runtime ctx is extensible. A profile MAY add keys, and additional keys
 SHOULD be recognised by every entity with a use for them. The world profile adds
@@ -257,7 +249,7 @@ room MUST verify:
 
 - `msg.from` is a passage full DID-URL in its `exits`;
 - the approval is signed by `msg.from`, its `destination` is a full room
-  DID-URL, and it carries `attestation` and no `user`;
+  DID-URL, it is unexpired, and it carries `attestation` and no `user`;
 - the attestation's issuer and `location` are this room, the intent's `source`
   is this room, and its `passage` is `msg.from`;
 - the attested child belongs to the named traveller; when it carries a `rev`,
@@ -313,7 +305,7 @@ applies its own admission policy.
 **Passage.** The passage verifies the intent, or the attestation and its
 embedded intent. For an attested request it asks the house named by
 `attestation.house`, falling back to its own `ctx.house`; for a direct intent it
-asks its own `ctx.house` (5.4). It verifies the user ctx:
+asks its own `ctx.house` (5.2). It verifies the user ctx:
 
 - the issuer is that house;
 - `subject` equals `intent.did`;
@@ -634,8 +626,8 @@ aborts.
 ### 4.1 The passage node
 
 A passage is one top-level `/ma/passage/0.0.1` node. Its known endpoints are the
-initial `entrance`/`exit` pair created by `:dig`, plus the rooms that have
-notified it with `:endpoint <self>`. It cannot observe a room's `exits`, so a
+initial endpoint pair created by `:dig`, plus the rooms that have notified it
+with `:endpoint <self>`. It cannot observe a room's `exits`, so a
 silent registration is unknown to it. Every source room MUST register the
 passage; a destination MAY do so as local policy. The initial pair is only the
 first two; a passage MAY have more.
@@ -777,9 +769,9 @@ and the ctx the destination committed.
 The passage MUST relay `commit.ctx` unchanged and MUST NOT fabricate or alter
 `parent` or `rev`.
 
-The passage MUST NOT commit or remove presence, MUST NOT accept a `:traverse`
-from a room that is not one of its known endpoints, and MUST NOT approve an
-expired or unverifiable chain. It keeps one bounded recovery record per
+The passage MUST NOT commit or remove presence, MUST NOT accept an attested
+`:traverse` from a room that is not one of its known endpoints, and MUST NOT
+approve an expired or unverifiable chain. It keeps one bounded recovery record per
 traveller (4.8) and the endpoint registry (4.1). If the passage restarts, the
 record is lost; the source room is not told to remove the traveller, and the
 traveller may re-send the same intent, use `:resume` if the record survived, or
@@ -805,7 +797,7 @@ Admission is defined in 3.4. The responsibilities divide as follows:
 - The destination verifies the approval, proof, expiry, replay, redirect, and
   its own policy, commits presence, and signs the commit.
 
-A room MAY impose any entrance rule on any role it plays: a key, a ticket, a
+A room MAY impose any admission rule on any role it plays: a key, a ticket, a
 local `exits` requirement, or another rule. The protocol requires only the
 source room's `exits` registration and a valid approval.
 
@@ -880,8 +872,8 @@ trigger presentation tools outside traversal.
 5. **One proof.** An approval carries exactly one of `attestation` and `user`.
    A destination verifies the proof it receives and does not select a form from
    house identity.
-6. **House is advisory.** A house contributes placement and attributes; it
-   never overrides the destination's admission policy.
+6. **House is the source-side authority.** A house contributes placement and
+   attributes; it never overrides the destination's admission policy.
 7. **Silence.** The passage narrates; a room does not narrate a passage-mediated
    presence change.
 8. **Registration.** `:exit` is an authority decision and MUST be authenticated
@@ -902,7 +894,7 @@ a newly created room. The room creates the passage (and, when no room is named,
 the room), registers the local exit, SHOULD mirror it in the destination with
 `:exit` (the destination's admission policy may not require it), and only then
 broadcasts `[:event, :dig, <child-ctx>, <direction>]`. The new passage's initial
-`entrance`/`exit` pair seeds its known endpoints.
+endpoint pair seeds its known endpoints.
 
 A `dig <passage-did-url> <name>` form rebinds this room's local exit name to an
 existing passage, MUST NOT dig a new one, and MUST notify the passage with
@@ -915,15 +907,15 @@ A room that is leaving a shared passage without destroying it uses
 passage continues.
 
 A `fill` also sends a COSE-signed fill-request to the passage. The passage
-accepts it only from its owner or the initial `entrance` room:
+accepts it only from its owner or one of the initial endpoint rooms:
 
 ```text
 fill-request = COSE(room, { fill: "passage", passage: <passage DID-URL>,
                             requestedAt, expiresAt })
 ```
 
-The passage verifies that `msg.from` is its owner or the initial `entrance`
-room, that the request is signed by `msg.from`, that the requesting room is a
+The passage verifies that `msg.from` is its owner or one of the initial endpoint
+rooms, that the request is signed by `msg.from`, that the requesting room is a
 known endpoint, and that the request names the passage. It then signs and sends
 a fill-broadcast once to every known endpoint:
 
@@ -966,8 +958,7 @@ notify the passage with `:endpoint <self>`.
 
 The digger's client follows the `[:event, :dig, …]` broadcast by building a
 signed traversal intent for the new passage and sending `:leave <intent>` to the
-room. It does not send a traversal `:move`; the room forwards the attestation to
-the passage as `:traverse`.
+room. The room forwards the attestation to the passage as `:traverse`.
 
 ### 4.8 Traversal recovery record
 
@@ -1070,8 +1061,9 @@ placement view is eventually consistent.
 ### 5.2 User ctx lookup
 
 A passage with a configured house MUST consult the source house before signing
-any approval: `attestation.house` for an attested request, or its own
-`ctx.house` for a direct intent. House returns the traveller's signed user ctx:
+any approval: `attestation.house` for an attested request (falling back to its
+own `ctx.house` when none is named), or its own `ctx.house` for a direct
+intent. House returns the traveller's signed user ctx:
 current placement, child ctx, and all available attributes. There is no
 per-traversal attribute request; the passage decides which attributes it uses
 and MAY ignore the rest. A passage without house does not consult house and
@@ -1166,8 +1158,9 @@ for a source side without house.
 ## 6. Actor Parentage
 
 `/ma/node/0.0.1` is the only actor tree. Every actor may have children,
-and the single `children` map is keyed by full actor DID-URLs. DID presence is
-room state, never a node child and never a parallel actor tree.
+and the single `children` map is keyed by full actor DID-URLs. A bare DID has
+no entity node; its presence is a child record in a room's `children` map, not
+a separate actor tree.
 
 A node MUST have exactly one authoritative collection of child ctx records:
 `children`. Implementations MUST NOT store parallel child collections split by
@@ -1244,8 +1237,9 @@ the node is unowned any caller may. Protocol-managed keys (`owner`, `parent`,
 `closed`, `ctx`, `src`, `dst`) MUST be refused; each has its own verb.
 
 Root adopts orphaned thing, agent, and container actors. An owner requests
-repair with `:orphan <actor> from <parent>` on root, and `:orphans?` lists the
-ctxs of root's live orphaned children.
+repair of a live actor with `:orphan <actor> from <parent>` on root; for an
+unavailable actor, the named parent may request the same repair. `:orphans?`
+lists the ctxs of root's live orphaned children.
 
 Ownership is optional per-actor state gating parentage authority; it is a
 profile convention, not part of the `/ma/node/0.0.1` handshake itself.
