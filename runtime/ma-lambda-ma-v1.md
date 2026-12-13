@@ -1,7 +1,7 @@
 # ma-lambda-ma-v1 - Lambda-ma World Profile
 
 **Status:** Recommendation
-**Version:** 0.31.16
+**Version:** 0.31.17
 **Date:** 13 December 2026
 
 ## Abstract
@@ -1345,7 +1345,9 @@ names that container as its parent.
 
 A room accepts `:forge <ctx>` as a direct request to create a new entity. There
 is no avatar-mediated or root-mediated creation path. The room is the creation
-gate and the new entity's location, not its parent.
+gate and the new entity's location, not its parent. It MUST require the forger
+to be present in its `children`; a forge from an absent caller is refused with
+`[:error, reason]`.
 
 Forge ctx MUST contain:
 
