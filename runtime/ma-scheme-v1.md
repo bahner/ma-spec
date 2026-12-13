@@ -1,8 +1,8 @@
 # ma-scheme-v1 — Embedded Actor Scripting Language
 
 **Status:** Recommendation
-**Version:** 1.1.0
-**Date:** 7 November 2026
+**Version:** 1.2.0
+**Date:** 13 December 2026
 
 ---
 
@@ -574,7 +574,7 @@ A conforming host MUST support at least:
 - **Boolean:** `not`
 - **Random choice:** `random`
 - **Pairs/lists:** `cons`, `car`, `cdr`, `list`, `reverse`, `null?`, `pair?`
-- **Type predicates:** `string?`, `number?`, `boolean?`, `symbol?`, `map?`, `procedure?`
+- **Type predicates:** `string?`, `number?`, `boolean?`, `symbol?`, `bytes?`, `map?`, `procedure?`
 - **Strings:** `string-append`, `string-length`, `string-empty?`,
   `string-prefix?`, `string-suffix?`, `string-contains?`, `substring`,
   `string-trim`, `string-trim-left`, `string-trim-right`, `string-split`,
@@ -582,6 +582,7 @@ A conforming host MUST support at least:
   `string-downcase`, `number->string`, `string->number`, `symbol->string`,
   `string->symbol`
 - **Hashing:** `blake3`
+- **CBOR:** `cbor-encode`, `cbor-decode`
 - **Maps:** `make-map`, `map-ref`, `map-set`, `map-delete`,
   `map-has-key?`, `map-keys`, `map-values`, `map->alist`, `alist->map`
 - **Equality:** `equal?`
@@ -699,6 +700,17 @@ Map primitives are pure local data operations:
 - `(map->alist map)` returns an association list of `(key . value)` pairs in
   key order.
 - `(alist->map alist)` builds a map from an association list with string keys.
+
+CBOR primitives are pure local data operations:
+
+- `(cbor-encode value)` returns the value's CBOR bytes using the §6 mapping.
+  Lambdas, builtins, `msg` records, and IPFS-reference literals are rejected.
+- `(cbor-decode bytes)` decodes CBOR bytes using the inverse §6 mapping. Bytes
+  that do not decode to a supported value are an error.
+
+They are the explicit way for a script to inspect the payload of a signed
+object returned by a host `verify` primitive, whose `data` field is a byte
+string.
 
 `map-set` and `map-delete` are intentionally non-mutating. Persisting a
 map change therefore remains explicit and visible:
