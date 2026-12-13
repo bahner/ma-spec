@@ -1,8 +1,8 @@
 # ma-scheme-v1 — Embedded Actor Scripting Language
 
 **Status:** Recommendation
-**Version:** 1.2.0
-**Date:** 13 December 2026
+**Version:** 1.3.0
+**Date:** 14 December 2026
 
 ---
 
@@ -582,6 +582,7 @@ A conforming host MUST support at least:
   `string-downcase`, `number->string`, `string->number`, `symbol->string`,
   `string->symbol`
 - **Hashing:** `blake3`
+- **Wall clock:** `epoch`
 - **CBOR:** `cbor-encode`, `cbor-decode`
 - **Maps:** `make-map`, `map-ref`, `map-set`, `map-delete`,
   `map-has-key?`, `map-keys`, `map-values`, `map->alist`, `alist->map`
@@ -604,6 +605,14 @@ simulation and actor behaviour, not for security boundaries:
 - Implementations that need security-grade randomness MUST define a separate
   primitive with explicit entropy, failure, and portability semantics. They
   MUST NOT silently treat this `random` builtin as that primitive.
+
+Wall-clock time is a host capability:
+
+- `(epoch)` returns the host's current Unix time in whole seconds.
+- A host MUST use a real wall clock. It MUST NOT return a monotonic counter, a
+  fixed value, or a value derived from message order.
+- Scripts use it for absolute expiry, such as a traversal intent's `expiresAt`.
+  It is not an entropy source and grants no authority.
 
 Minimum randomness requirements for conforming hosts:
 
