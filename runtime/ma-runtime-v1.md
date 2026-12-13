@@ -1,8 +1,8 @@
 # ma-runtime-v1 — 間 Runtime Specification
 
 **Status:** Recommendation
-**Version:** 1.1.0
-**Date:** 7 November 2026
+**Version:** 1.2.5
+**Date:** 13 December 2026
 
 ---
 
@@ -56,6 +56,7 @@ implementation. It covers:
 - the three **transport services** an implementation MAY register;
 - the **`/ma/crud/0.0.1` service** for structured CRUD operations (see
   [ma-crud-service-v1.md](ma-crud-service-v1.md));
+- the **runtime ctx** published by the root actor (§3.4);
 - the **entity plugin ABI** and kind system;
 - the **ACL and capabilities model** for access control;
 - the registry of **reserved names**.
@@ -185,6 +186,36 @@ Entity addresses are DID-URLs of the form `did:ma:<ipns>#<fragment>`, where
 `<fragment>` is the entity's globally unique bare name in the manifest
 `entities` map (§4.2). Fragment routing is a direct `entities[fragment]`
 lookup — no dot-path traversal, no namespace prefix.
+
+### 3.4 Runtime ctx
+
+Every runtime MUST provide a root actor at the reserved fragment `root`,
+addressed as `did:ma:<runtime>#root`. A runtime SHOULD also provide a
+scheduler actor at the reserved fragment `scheduler`. Root answers `:ctx?`
+with the runtime ctx, a CBOR map of service references:
+
+| Key | Type | Required | Meaning |
+| --- | --- | --- | --- |
+| `runtime` | text | MUST | the bare runtime DID; the ctx subject, like `id` in a DID document |
+| `root` | text | MUST | the root actor's full DID-URL; MUST equal `did:ma:<runtime>#root` |
+| `scheduler` | text | SHOULD | the scheduler actor's full DID-URL, when deployed |
+| `entrance` | text | MUST | full DID-URL of the default entry target |
+| `rev` | integer | MUST | root-issued monotone revision |
+| profile keys | any | MAY | defined by the runtime's profile |
+
+Every service reference MUST be a full DID-URL. `#root` and `#scheduler` are
+prose shorthand and never wire values. A receiver MUST ignore keys it does not
+recognise.
+
+`entrance` is the target for a client that has no address of its own. Its
+meaning is defined by the runtime's profile; in the lambda-ma world profile it
+is a room DID-URL. It defaults to the runtime's configured start reference,
+conventionally `did:ma:<runtime>#concourse`. It is a value, not an actor: there
+is no `entrance` fragment.
+
+Root MUST reply `[:error, reason]` when it cannot publish a complete runtime ctx
+because a required reference is not a full DID-URL. `rev` is root-issued and
+monotone; it orders snapshots but carries no authority.
 
 ---
 
@@ -1491,8 +1522,11 @@ specified in [ma-standard-actors-v1.md](ma-standard-actors-v1.md).
 
 | Fragment | Actor |
 |----------|-------|
-| `root` | World and trust root |
+| `root` | Runtime trust anchor and runtime-ctx publisher |
 | `scheduler` | Dynamic schedule registration |
+
+`entrance` is a runtime ctx key, not an entity fragment, and is not reserved
+here. Profiles define its meaning.
 
 ### 16.5 Enforcement
 

@@ -1,18 +1,18 @@
 # ma-standard-actors-v1 — Standard Runtime Actor Interfaces
 
 **Status:** Recommendation
-**Version:** 1.1.0
-**Date:** 20 July 2026
+**Version:** 1.4.4
+**Date:** 13 December 2026
 
 ---
 
 ## Abstract
 
 This document specifies the actor-to-actor messaging interfaces for two
-actors that 間 runtime implementations SHOULD provide: `#root` and
-`#scheduler`. These actors are pervasive enough across conforming runtimes
-that standardising their verb vocabulary and reply terms enables portable
-plugins to be written once and deployed on any compliant runtime.
+actors: `#root`, which every 間 runtime MUST provide, and `#scheduler`, which
+a runtime SHOULD provide. They are pervasive enough across conforming
+runtimes that standardising their verb vocabulary and reply terms enables
+portable plugins to be written once and deployed on any compliant runtime.
 
 The fragment names `root` and `scheduler` are **reserved** across
 all 間 runtimes. A runtime MUST NOT use these names for user-defined entities.
@@ -64,11 +64,12 @@ All content exchanged between actors is CBOR-encoded per
 
 ### 2.1 Purpose
 
-Root is the runtime's local trust anchor and world entry point. It is an
-ordinary entity loaded from the manifest under the reserved fragment `root`; it
-is not a lifecycle manager. Actor creation is `:forge` on a node (see
-[ma-lambda-ma-v1.md](ma-lambda-ma-v1.md) §7) or the runtime's
-`ma_create_entity` host primitive, and actor removal is `:recycle` or CRUD.
+Root is the runtime's local trust anchor and world entry point. Every runtime
+MUST provide it under the reserved fragment `root`. It is an ordinary entity
+loaded from the manifest; it is not a lifecycle manager. Actor creation is
+`:forge` on a room (see [ma-lambda-ma-v1.md](ma-lambda-ma-v1.md) §7) or the
+runtime's `ma_create_entity` host primitive, and actor removal is `:recycle`
+or CRUD.
 
 Root does not impersonate an identity, enter rooms, move an identity, or
 forward identity commands.
@@ -77,8 +78,8 @@ forward identity commands.
 
 | Verb | Effect |
 |------|--------|
-| `:ctx?` | reply `[:ok, <runtime-ctx>]` with `runtime`, `root`, `scheduler`, `rev`, plus `house` when deployed |
-| `:enter <move-ctx>` | never commit presence: reply `[:entrance, <start-room>]`, or `[:deny, reason]` when no start room is configured |
+| `:ctx?` | reply `[:ok, <runtime-ctx>]` as defined in [ma-runtime-v1.md](ma-runtime-v1.md) §3.4: `runtime`, `root`, `entrance`, `rev`, plus `scheduler` when deployed and profile keys such as `house` |
+| `:enter <entry-ctx>` | never commit presence: reply `[:entrance, <entrance>]` using the runtime ctx value, or `[:deny, reason]` when root refuses the entry (no access, or no entry target); the entry ctx is discovery data, not a traversal chain |
 | `:register` | argument-free: record the local full actor DID-URL in `msg.from` and send it the current runtime ctx as `:ctx <ctx>` |
 | `:orphan <actor> from <parent>` | owner request to repair an unavailable actor's parentage |
 | `:orphans?` | reply with the ctxs of root's live orphaned children |
@@ -86,8 +87,8 @@ forward identity commands.
 | `:take-request <ctx>` | validate and relay one item-out-of-container transfer |
 
 Root MUST NOT answer `:enter` with `[:ok, …]`. `:ctx?` MUST reply
-`[:error, reason]` when the runtime's `root` or `scheduler` service reference is
-not configured as a full DID-URL.
+`[:error, reason]` when the runtime's `root` or `entrance` reference is not
+configured as a full DID-URL.
 
 A runtime MAY additionally route a specifically addressed `#root :publish`
 request to its identity publisher. That is a transport-level runtime hook, not
@@ -116,11 +117,11 @@ From an entity's point of view, a scheduled dispatch is an ordinary incoming
 message with `msg.from` set to `did:ma:<runtime>#scheduler`. The entity has
 no internal clock and no way to distinguish a scheduled call from any other.
 
-`#scheduler` itself is a **native (non-Wasm) system actor**; it cannot be
-replaced by a plugin. It accepts schedule-registration messages addressed to
-the full DID-URL `did:ma:<runtime>#scheduler` from entities on the same
-runtime, registers caller-owned jobs with the OS scheduler, and delivers the
-verb as a synthetic message when the time arrives.
+A runtime SHOULD provide `#scheduler`. It is a **native (non-Wasm) system
+actor** and cannot be replaced by a plugin. It accepts schedule-registration
+messages addressed to the full DID-URL `did:ma:<runtime>#scheduler` from
+entities on the same runtime, registers caller-owned jobs with the OS
+scheduler, and delivers the verb as a synthetic message when the time arrives.
 
 `#scheduler` lets any entity on the same runtime register timed verb
 dispatches for **itself only** — recurring (`:cron`, `:interval`), one-shot
@@ -256,7 +257,7 @@ implementations. They MUST NOT be used for user-defined entities.
 
 | Fragment | Actor |
 |----------|-------|
-| `root` | World and trust root (§2) |
+| `root` | Runtime trust anchor and runtime-ctx publisher (§2) |
 | `scheduler` | Dynamic schedule registration (§3) |
 
 These names are also listed in the normative reserved-names registry at
