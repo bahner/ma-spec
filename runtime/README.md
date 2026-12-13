@@ -28,7 +28,7 @@ to the basic message vocabulary.
 | [ma-kinds-v1.md](ma-kinds-v1.md) | The six node kinds (`thing`, `container`, `agent`, `passage`, `room`, `trigger`) and the verbs each MUST answer. |
 | [ma-schedules-v1.md](ma-schedules-v1.md) | Schedule registration: cron, interval, at, in, random. |
 | [ma-scheme-v1.md](ma-scheme-v1.md) | ma-scheme — the minimal, sandboxed scripting dialect that runs *inside* entity plugins, letting non-developers define entity behaviour without writing/compiling Wasm. Not to be confused with zscheme (client-side, see [zscheme-v1.md](../zscheme/zscheme-v1.md)). |
-| [ma-lambda-ma-v1.md](ma-lambda-ma-v1.md) | Optional lambda-ma world profile: entry, root-published runtime ctx, house registries, room presence, node parent authority, retries, inventory, and movement. Not required for base runtime conformance. |
+| [ma-lambda-ma-v1.md](ma-lambda-ma-v1.md) | Optional lambda-ma world profile: entry, root-published runtime ctx, house registry, room presence, node parent authority, retries, inventory, and movement. Not required for base runtime conformance. |
 
 ## Intended audience
 

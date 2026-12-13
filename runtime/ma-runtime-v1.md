@@ -1,7 +1,7 @@
 # ma-runtime-v1 — 間 Runtime Specification
 
 **Status:** Recommendation
-**Version:** 1.2.6
+**Version:** 1.2.7
 **Date:** 13 December 2026
 
 ---
@@ -257,7 +257,7 @@ The DID fragment for entity `fortune` is `fortune` (`did:ma:<ipns>#fortune`).
 Entity names MUST NOT start with `#`; the `#` appears only in DID-URLs, not
 in the manifest key.
 
-### 4.4 Normative top-level structure
+### 4.3 Normative top-level structure
 
 ```yaml
 # Reserved system keys
@@ -759,7 +759,7 @@ do for a particular signal simply no-ops on it.
 `behaviour` (above) is additionally meaningful only for kinds whose shared
 binary interprets source text; in which case `host_functions` additionally
 requires `ma_ipfs_include` if the language supports library composition
-(ma-scheme does — see ma-scheme-v1.md §10.1) — see §13.2.2.
+(ma-scheme does — see ma-scheme-v1.md §11.1) — see §13.2.2.
 
 ---
 
@@ -1224,7 +1224,7 @@ not fetching or parsing on the dialect's behalf: each layer is expanded into the
 same scripting environment, so kind-level `extends`/`behaviour` share one
 namespace. Multi-piece library composition within ma-scheme (a shared library
 plus an entity-specific script) remains the dialect's own `ma-include-ipfs`
-primitive ([ma-scheme-v1.md §10.1](ma-scheme-v1.md#111-ma-include-ipfs--top-level-only-library-composition)),
+primitive ([ma-scheme-v1.md §11.1](ma-scheme-v1.md#111-ma-include-ipfs--top-level-only-library-composition)),
 not something this runtime layer resolves on the dialect's behalf. (An earlier
 draft of this specification had the runtime itself scan fetched content for
 `#/ipfs/<cid>`/`#/ipns/<key>` directive lines and recursively splice them before
@@ -1245,7 +1245,7 @@ kinds that declare `behaviour`):
 
 | Function | Signature | Description |
 |----------|-----------|--------------|
-| `ma_ipfs_include` | `(Bytes) → Bytes` | Fetches the content at a reference (`/ipfs/<cid>`: plain content-addressed fetch; `/ipns/<key>`: resolve then fetch), returning it as UTF-8 text. A single, flat fetch — no recursion, no directive scanning, no notion of ma-scheme syntax at all. This is a dumb "give me the bytes at this reference" primitive; the recursive expansion algorithm (depth limit, cycle guard, splicing into the current environment) is entirely the guest's own responsibility, implementing [ma-scheme-v1.md §10.1](ma-scheme-v1.md#111-ma-include-ipfs--top-level-only-library-composition) by calling this host function once per reference it encounters |
+| `ma_ipfs_include` | `(Bytes) → Bytes` | Fetches the content at a reference (`/ipfs/<cid>`: plain content-addressed fetch; `/ipns/<key>`: resolve then fetch), returning it as UTF-8 text. A single, flat fetch — no recursion, no directive scanning, no notion of ma-scheme syntax at all. This is a dumb "give me the bytes at this reference" primitive; the recursive expansion algorithm (depth limit, cycle guard, splicing into the current environment) is entirely the guest's own responsibility, implementing [ma-scheme-v1.md §11.1](ma-scheme-v1.md#111-ma-include-ipfs--top-level-only-library-composition) by calling this host function once per reference it encounters |
 
 There is no host function that lets a script read back its own
 `EntityNode.behaviour` content or change its own or any other entity's
@@ -1255,11 +1255,11 @@ queued-mutation-and-republish mechanism mirroring `ma_create_entity`/
 `ma_delete_entity` (§13.4). All three, and the republish machinery behind
 them, have been removed: an entity's behaviour reference is immutable from
 within ma-scheme for its entire lifetime (see
-[ma-scheme-v1.md §10](ma-scheme-v1.md#11-behaviour-composition)) — it only
+[ma-scheme-v1.md §11](ma-scheme-v1.md#11-behaviour-composition)) — it only
 ever changes via ordinary external CRUD followed by a reload. A script
 that needs its own behaviour reference (not its fetched content) reads it
 from config instead — see `"behaviour"` in
-[ma-scheme-v1.md §8.1](ma-scheme-v1.md#91-config--ma-get-config-key-read-only).
+[ma-scheme-v1.md §9.1](ma-scheme-v1.md#91-config--ma-get-config-key-read-only).
 
 ### 13.3 `CastInput` encoding
 
@@ -1286,7 +1286,7 @@ this entity) and related runtime-assigned values (`id`, `kind`, `cid`,
 `behaviour`, `runtime`, `iroh_node_id`, `started_at`, `parent`) are
 delivered via the Extism plugin's own config map (read with
 `ma-get-config-key`, see
-[ma-scheme-v1.md §8.1](ma-scheme-v1.md#91-config)), set once at load time —
+[ma-scheme-v1.md §9.1](ma-scheme-v1.md#91-config)), set once at load time —
 not re-sent with every `CastInput`. `behaviour` (present only for kinds
 that declare `KindNode.behaviour`) is `EntityNode.behaviour`'s reference
 string, a snapshot taken at load time — not the fetched/expanded text, and
@@ -1381,7 +1381,7 @@ Return value: ignored.
 
 Available only to scriptable shared-binary kinds whose language supports
 library composition (ma-scheme does, via `ma-include-ipfs`, ma-scheme-v1.md
-§10.1).
+§11.1).
 
 ```
 ma_ipfs_include(Bytes) → Bytes  ; raw UTF-8 reference bytes (e.g. "#/ipfs/bafy...")
@@ -1394,7 +1394,7 @@ in this specification — an earlier draft had all three, including a
 queued-mutation-and-republish mechanism mirroring `ma_create_entity`/
 `ma_delete_entity` below. They have been removed entirely: an entity's
 behaviour reference is immutable from within ma-scheme (see
-[ma-scheme-v1.md §10](ma-scheme-v1.md#11-behaviour-composition)) — a
+[ma-scheme-v1.md §11](ma-scheme-v1.md#11-behaviour-composition)) — a
 script that needs its own reference reads it from config instead (`"self"`
 style key, §13.3).
 

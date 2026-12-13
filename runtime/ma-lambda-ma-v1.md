@@ -1,7 +1,7 @@
 # ma-lambda-ma-v1 - Lambda-ma World Profile
 
 **Status:** Recommendation
-**Version:** 0.31.19
+**Version:** 0.31.22
 **Date:** 13 December 2026
 
 ## Abstract
@@ -10,11 +10,12 @@ Lambda-ma is an optional world profile for bare `did:ma:` identities, rooms,
 passages, containers, and movable actors. It defines no identity actors. The bare
 DID in `msg.from` is the only authenticated identity fact at the transport hop.
 
-The profile uses three distinct ctx records:
+The profile uses two ctx records:
 
 - **runtime ctx**: root-published service configuration;
-- **DID ctx**: room-authoritative bare-DID presence and placement;
-- **entity ctx**: generic actor state keyed by a full actor DID-URL.
+- **child ctx**: a room's authoritative presence record, keyed by the
+  traveller's DID or actor DID-URL. A bare DID and a full actor DID-URL share
+  one key space and one protocol.
 
 Traversal is a portable chain of statements, not a ctx: a traveller signs a
 COSE traversal intent; the source room signs a presence attestation, or house
@@ -42,7 +43,8 @@ shorthand. `house` is the conventional fragment of the house service.
 A bare fragment is never a wire value or a stored ctx value.
 
 House is an optional profile service; a runtime without house is fully
-conforming, and passage traversal MUST NOT require it (section 5).
+conforming, and the traversal protocol does not require it. A passage
+configured with house uses it (3.3).
 
 ## 2. Runtime
 
@@ -147,7 +149,7 @@ secret, an admission key, or a deployment-reserved attribute such as mana.
 | Key | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | `intent` | text | MUST | the literal `"traverse"` |
-| `did` | text | MUST | bare DID for a human, or full actor DID-URL for an agent or thing |
+| `did` | text | MUST | bare DID for a bare-DID client, or full actor DID-URL for an agent or thing |
 | `source` | text | MUST for an attested intent; MAY be omitted for a direct intent | full DID-URL of the room being left |
 | `passage` | text | MUST | full DID-URL of the passage |
 | `traverseId` | text | MUST | fresh opaque identifier minted by the traveller |
@@ -368,11 +370,12 @@ It MUST verify the approval before changing `children`:
    or a redirect received with the approval names this room; `expiresAt` is in
    the future; and its `nonce` has not been used for that passage.
 3. The approval carries exactly one proof, `user` or `attestation`, never both
-   and never neither:
-   - **User ctx:** `subject` is the intent's `did`; `location` is a full room
-     DID-URL; the child ctx belongs to `subject`; the intent is the original
-     signed bytes; `checkedAt` and `expiresAt` are fresh. The room MAY use or
-     ignore `attributes`.
+   and never neither. The room MUST verify the proof's COSE signature against
+   its issuer's DID document before using any field:
+   - **User ctx:** the issuer is a house DID-URL; `subject` is
+     the intent's `did`; `location` is a full room DID-URL; the child ctx
+     belongs to `subject`; the intent is the original signed bytes; `checkedAt`
+     and `expiresAt` are fresh. The room MAY use or ignore `attributes`.
    - **Source attestation:** the issuer is `intent.source`; `location` is
      `intent.source`; `checkedAt` is fresh; the child ctx belongs to
      `intent.did`; the intent is the original signed bytes.
@@ -422,9 +425,9 @@ On acceptance the room MUST:
    room's DID-URL. The destination MAY also send
    `[:child, <ctx>, <commit>]` directly to the traveller as a delivery copy.
 6. When the room has a `ctx.house`, send
-   `:did-ctx <did> <committed-child-ctx> <commit>` to it. This is asynchronous;
-   house failure does not undo the commit. A room without a local house does
-   not report.
+   `:did-ctx <committed-child-ctx> <commit>` to it. House derives the subject
+   from the ctx's `actor`. This is asynchronous; house failure does not undo
+   the commit. A room without a local house does not report.
 
 On refusal the room replies `[:error, { traverseId, reason }]` and commits
 nothing. It MAY also send the traveller an error. If it commits but cannot sign
@@ -447,8 +450,8 @@ it when any of these holds:
 
 - `msg.from` is already a child;
 - the room is public (`public: true`, the default);
-- the caller is an agent, thing, or h00man presenting a valid self-sent ctx its
-  policy accepts;
+- the caller is an agent, thing, or bare-DID client presenting a valid
+  self-sent ctx its policy accepts;
 - the map carries a `key` equal to the runtime's `global_key`.
 
 Traversal issues no grants and no per-room keys. A private room without
@@ -466,8 +469,9 @@ On a direct commit the room:
    acknowledged with `:ok` or `[:ok, "entered"]`;
 4. broadcasts one arrival event unless the child is hidden.
 
-A bare DID gets a synthesised `h00man` ctx. An actor ctx keeps its `kind` and
-presentation; the room stamps `parent` and `rev`. A repeated direct entry is
+A bare DID gets a synthesised presence ctx with `kind: "h00man"`. An actor ctx
+keeps its `kind` and presentation; the room stamps `parent` and `rev`. A
+repeated direct entry is
 idempotent and MUST NOT broadcast a second `:arrive`.
 
 A client accepts an entry reply only when `reply_to` matches its newest active
@@ -512,11 +516,11 @@ narrates.
 A room accepts a targeted `:leave <did>` only from its exact `ctx.house`. That
 form is house coordination, not a traversal completion.
 
-After committing presence a room with a `ctx.house` sends
-`:did-ctx <did> <ctx> [<commit>]` to that exact DID-URL. The ctx `parent` MUST
-be the sending room. A passage-mediated commit includes the destination's
-commit; a direct entry may omit it, and house accepts it only from a recognised
-room (5).
+After committing presence a room with a `ctx.house` MUST send
+`:did-ctx <ctx> [<commit>]` to that exact DID-URL. House derives the subject
+from the ctx's `actor`. The ctx `parent` MUST be the sending room. A
+passage-mediated commit includes the destination's commit; a direct entry may
+omit it, and house accepts it only from a recognised room (5).
 
 A client SHOULD say goodbye when it moves: on committing presence in a new room,
 send the old room an argument-free `:leave`. A client SHOULD also treat a
@@ -728,14 +732,15 @@ For either request form the passage MUST:
    contact the destination;
 7. use the user ctx's `attributes` when the passage needs them. A house-enabled
    passage already obtained them in the same user ctx; it MUST NOT reuse that
-   user ctx for a later traversal. There is no separate attribute request. A
-   no-house passage cannot consult house. A passage that requires an attribute
-   and cannot obtain a verified fresh value MUST refuse; it MUST NOT cache the
-   value;
-8. sign the approval with `destination`, `checkedAt`, `expiresAt`, `nonce`,
-   optional `texts`, and exactly one proof: the user ctx as `user` with no
-   `attestation`, or the original attestation bytes as `attestation` with no
-   `user`;
+   user ctx for a later traversal. It MAY keep the user ctx in the recovery
+   record for the same traversal (4.8). There is no separate attribute request.
+   A no-house passage cannot consult house. A passage that requires an attribute
+   and cannot obtain a verified fresh value MUST refuse;
+8. sign the approval with `destination`, `checkedAt`, `expiresAt`, a fresh
+   `nonce` unique to this approval, optional `texts`, and exactly one proof: the
+   user ctx as `user` with no `attestation`, or the original attestation bytes
+   as `attestation` with no `user`. A retry of the same intent reuses the stored
+   approval and its nonce; a new approval MUST carry a new nonce;
 9. send `:enter <approval>` to the destination room and return to its queue.
    The commit or redirect arrives as a reply, not as a blocking return;
 10. on `[:redirect, <redirect>]`, verify the redirect: its COSE issuer is the
@@ -771,7 +776,7 @@ The passage MUST relay `commit.ctx` unchanged and MUST NOT fabricate or alter
 
 The passage MUST NOT commit or remove presence, MUST NOT accept an attested
 `:traverse` from a room that is not one of its known endpoints, and MUST NOT
-approve an expired or unverifiable chain. It keeps one bounded recovery record per
+approve an expired or unverifiable chain. It keeps one in-memory recovery record per
 traveller (4.8) and the endpoint registry (4.1). If the passage restarts, the
 record is lost; the source room is not told to remove the traveller, and the
 traveller may re-send the same intent, use `:resume` if the record survived, or
@@ -814,15 +819,16 @@ traveller may reach the room another way is decided by that room's policy.
 
 ### 4.5 Narration
 
-The passage narrates a traversal. After approving it sends narration to the
+The passage narrates a traversal. After approving, it sends narration to the
 source room, the destination room, and the traveller. The rooms broadcast the
 text to their children; the passage does not broadcast to children directly.
 
 A room MUST accept `:narrate <text> <approval> [<redirect>]` from a passage when
-the approval names it, or the redirect when present names it, and the proof is
-valid for a traversal touching that room. That is a narrow passage-narration
-authority; it grants no other `:narrate` power, and the room MUST NOT require
-owner authority for it.
+the approval's destination is this room, the proof's `location` is this room,
+or the redirect when present names this room, and the proof is valid for a
+traversal touching that room. That is a narrow passage-narration authority; it
+grants no other `:narrate` power, and the room MUST NOT require owner authority
+for it.
 
 A passage-mediated `:enter` or `:leave` is silent. The room MUST NOT emit an
 automatic `:arrive` or `:leave` event for it, and MUST NOT substitute its own
@@ -840,6 +846,11 @@ The six text slots remain available:
 | `oarrive` | the others in the destination room |
 | `nogo` | the traveller, on refusal |
 | `onogo` | the others in the source room |
+
+A passage MUST answer `:message <slot> <text>` to set the narration proposal
+for one short slot (`leave`, `oleave`, `arrive`, `oarrive`, `nogo`, `onogo`).
+The caller MUST be the passage owner or a known endpoint room. An unknown slot
+is refused.
 
 The passage MAY compose these into the narration it sends to each audience, or
 send its own text. If it sends no narration for a room, that room's children see
@@ -935,13 +946,14 @@ broadcast.
 Fill is one-shot and best-effort: there is no retry and no acknowledgement. A
 room that does not receive the broadcast keeps a stale local exit; a later
 `:traverse` to the ended passage fails, and the room can remove the stale exit
-locally. A non-owner `fill` is a local removal only; the passage continues. The
-room owner controls `dig` and `fill`, and only the passage owner can destroy the
-passage.
+locally. A `fill` by a room owner who does not own the passage is a local
+removal only; the passage continues. The room owner controls `dig` and `fill`,
+and only the passage owner can destroy the passage.
 
-A newly dug room starts private (`public: false`, "under construction") unless
-its init overrides that prop. `dig` reports the new passage's lock secret; that
-secret opens the passage's lock and is not a room admission key.
+A newly dug room and its passage are owned by the digger. A newly dug room
+starts private (`public: false`, "under construction") unless its init overrides
+that prop. `dig` reports the new passage's lock secret; that secret opens the
+passage's lock and is not a room admission key.
 
 Registration is an authority decision. A room MUST NOT accept an arbitrary
 `:exit <name> <passage-did-url>` from any caller. For an owned room, only the
@@ -962,10 +974,11 @@ room. The room forwards the attestation to the passage as `:traverse`.
 
 ### 4.8 Traversal recovery record
 
-The passage keeps one bounded, in-memory recovery record per traveller, keyed by
-the traveller address (`intent.did`: the bare DID for a human, the full DID-URL
-for an agent). It is a delivery aid, not authority: the signed intent, proof,
-approval, redirect, and commit remain the authority for everything they state.
+The passage MUST keep one in-memory recovery record per traveller, keyed by the
+traveller address (`intent.did`: the bare DID for a bare-DID client, the full
+DID-URL for an agent), so that `:resume` can complete a lost traversal. It is a
+delivery aid, not authority: the signed intent, proof, approval, redirect, and
+commit remain the authority for everything they state.
 
 ```text
 traversals[subject] = {
@@ -985,11 +998,12 @@ intent and proof on the request, the approval when it selects a destination,
 the redirect when B redirects, and the commit when the destination commits. It
 MUST verify every stored artifact before using it.
 
-There is one record per subject. The protocol allows one live intent per
-traveller, so a new intent with a different `traverseId` replaces the record and
-starts a new traversal; a new intent with the same `traverseId` resumes it. An
-intent with the same `traverseId` but a different `passage` is not a resume and
-replaces the record. A traveller SHOULD ask `:traversal?` before starting a
+There is exactly one record per subject. The protocol allows one live intent
+per traveller, so a new intent with a different `traverseId` replaces the
+record and starts a new traversal; a new intent with the same `traverseId`
+resumes it. An intent with the same `traverseId` but a different `passage` is
+not a resume and replaces the record. A traveller SHOULD ask `:traversal?`
+before starting a
 different-traverseId intent, because replacement discards the old completion.
 
 `:traversal?` (no argument) is subject-only: it compares `msg.from` with
@@ -1010,35 +1024,34 @@ child; the destination is idempotent for the same
 `(intent issuer, traverseId)`. If the record has no usable artifact or has
 expired, it replies `[:error, reason]`.
 
-The record is pruned when its `expiresAt` passes. A completed record SHOULD be
-retained until the subject starts a new traversal or a configurable retention
-deadline, whichever comes first; the record MUST be bounded. `expiresAt` is
-`max(intent.expiresAt, committedAt + retention)`. The passage SHOULD register a
-periodic prune with the runtime's `#scheduler` and MUST also prune lazily on
-lookup. The record is memory only and is lost on restart; a lost record is not
-authority and does not change a room's `children`.
+A completed record is kept for `:resume` until a new intent for the same subject
+replaces it. A scheduled cleanup MAY delete a record after its `expiresAt`;
+until then the record may simply remain. `expiresAt` is
+`max(intent.expiresAt, committedAt + retention)`, where `retention` is a local
+configuration value. The passage MAY register the cleanup with the runtime's
+`#scheduler` and MUST also check `expiresAt` lazily on lookup. The record is
+memory only and is lost on restart; a lost record is not authority and does not
+change a room's `children`.
 
-## 5. House Registries and Handoffs
+## 5. House Registry and Handoffs
 
-House is an optional runtime service (section 2). It keeps two registries:
+House is an optional runtime service (section 2). It keeps one ctx registry,
+keyed by the subject DID. A bare DID and a DID with a fragment share the same
+key space; the presence of a fragment does not select a different registry or a
+different algorithm.
 
-- `did-ctxs`, keyed by bare DID;
-- `entity-ctxs`, keyed by full actor DID-URL.
-
-On `:did-ctx <did> <ctx> [<commit>]`, house verifies that `msg.from` equals
-`ctx.parent`. It accepts a placement report only from a room it recognises as a
-world room: a room in its configured room registry, or a room presenting a
-valid destination commit. Being on the same runtime is not sufficient unless the
-room is also in that registry. A bare report from an unknown room MUST be
-refused. When a commit is present, house verifies it and requires `commit.ctx`
-to match `ctx`; a passage-mediated placement update MUST carry it. House stores
-the new ctx and, when the previously stored ctx named a different parent, sends
-`:leave <did>` to that old full parent DID-URL. `:did-ctx? <did>` returns the
-stored DID ctx; the lookup is open until world ACL policy restricts it.
-
-An actor publishes `:entity-ctx <ctx>` to house. House derives the registry key
-from full `msg.from`, never from a caller-supplied key.
-`:entity-ctx? <actor-did-url>` returns the stored entity ctx.
+On `:did-ctx <ctx> [<commit>]`, house derives the subject from the ctx's
+`actor` and verifies that `msg.from` equals `ctx.parent`. It accepts a placement
+report only from a room it recognises as a world room: a room in its configured
+room registry, or a room presenting a valid destination commit. Being on the
+same runtime is not sufficient unless the room is also in that registry. A bare
+report from an unknown room MUST be refused. The optional `commit` is the
+destination room's signed traversal commit (3.4); house verifies it and requires
+`commit.ctx` to match `ctx`. A passage-mediated placement update MUST carry it,
+and a direct entry may omit it. House stores the new ctx and, when the
+previously stored ctx named a different parent, sends `:leave <subject>` to that
+old full parent DID-URL. `:did-ctx? <subject>` returns the stored ctx; the
+lookup is open until world ACL policy restricts it.
 
 House MUST NOT impersonate an identity or forward identity commands. A room
 accepts a targeted `:leave <did>` only when `msg.from` equals its exact
@@ -1046,9 +1059,10 @@ accepts a targeted `:leave <did>` only when `msg.from` equals its exact
 
 ### 5.1 Traversal audit
 
-A destination room that has a `ctx.house` reference SHOULD send house
-`:did-ctx <did> <committed-child-ctx> <commit>` after a passage commit. House
-verifies that `msg.from` is the `ctx.parent` room, verifies the commit, and
+A destination room that has a `ctx.house` reference MUST send house
+`:did-ctx <ctx> [<commit>]` after every committed presence change. A passage
+commit includes the commit; a direct entry omits it. House verifies that
+`msg.from` is the `ctx.parent` room, verifies the commit when present, and
 requires `commit.ctx` to match the reported ctx. It then stores the new
 placement. This is an asynchronous registry update; its failure MUST NOT undo
 the commit and MUST NOT block the traversal.
@@ -1089,10 +1103,11 @@ intent. It returns a `COSE_Sign1`-signed user ctx containing at least `subject`,
 `intent` bytes. `attributes` is the user's stored attribute map and MUST be
 returned in full; house MUST NOT filter it by a caller-supplied request.
 
-The passage MUST NOT cache the returned user ctx. In a house-enabled deployment
-it uses it once for the current approval and embeds it as `user`. If a passage
-requires an attribute and house is absent, unreachable, or refuses, the passage
-MUST refuse the traversal; it MUST NOT fall back to a cached or caller-supplied
+The passage MUST use the returned user ctx only for the current traversal and
+MUST NOT reuse it for a later traversal. It MAY keep it in the recovery record
+for `:resume` of the same traversal (4.8). If a passage requires an attribute
+and house is absent, unreachable, or refuses, the passage MUST refuse the
+traversal; it MUST NOT fall back to an older user ctx or a caller-supplied
 value.
 
 When house is the authority for a presentation attribute such as visibility,
@@ -1236,10 +1251,10 @@ the node is unowned any caller may. Protocol-managed keys (`owner`, `parent`,
 `parent-ctx`, `children`, `here`, `recovery-secret`, `lock-secret`, `locked`,
 `closed`, `ctx`, `src`, `dst`) MUST be refused; each has its own verb.
 
-Root adopts orphaned thing, agent, and container actors. An owner requests
-repair of a live actor with `:orphan <actor> from <parent>` on root; for an
-unavailable actor, the named parent may request the same repair. `:orphans?`
-lists the ctxs of root's live orphaned children.
+Root adopts orphaned movable actors: thing, container, agent, and trigger. An
+owner requests repair of a live actor with `:orphan <actor> from <parent>` on
+root; for an unavailable actor, the named parent may request the same repair.
+`:orphans?` lists the ctxs of root's live orphaned children.
 
 Ownership is optional per-actor state gating parentage authority; it is a
 profile convention, not part of the `/ma/node/0.0.1` handshake itself.
@@ -1417,8 +1432,8 @@ they are never stored as a parallel child list, occupancy list, or inventory. A
 destination that caches an approval for idempotency keeps it in a short-lived
 in-memory set, not as a second source of presence truth.
 
-Each authoritative room DID ctx and each room or container entity ctx has a
-monotone revision. A lower revision from an otherwise authorised sender is
+Each authoritative child ctx, and each room or container ctx, has a monotone
+revision. A lower revision from an otherwise authorised sender is
 stale and MUST NOT roll state back. Revisions order authoritative snapshots and
 retries; they never substitute for sender authentication or chain verification.
 A child `rev` is bumped by the room on each committed presence change, including
@@ -1442,7 +1457,7 @@ Freshness and replay are enforced at every hop:
   child before removing; a mismatch MUST NOT remove the current child;
 - the destination consumes `(passage, nonce)` or, when no nonce is present,
   `(intent issuer, traverseId)`;
-- a passage keeps one bounded recovery record per traveller (4.8). It is a
+- a passage keeps one in-memory recovery record per traveller (4.8). It is a
   delivery aid, not authority; its `repeat` flag only suppresses duplicate
   narration.
 

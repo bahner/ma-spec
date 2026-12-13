@@ -1,7 +1,7 @@
 # ma-standard-actors-v1 — Standard Runtime Actor Interfaces
 
 **Status:** Recommendation
-**Version:** 1.4.7
+**Version:** 1.4.8
 **Date:** 13 December 2026
 
 ---
@@ -78,9 +78,9 @@ forward identity commands.
 
 | Verb | Effect |
 |------|--------|
-| `:ctx?` | reply `[:ok, <runtime-ctx>]` as defined in [ma-runtime-v1.md](ma-runtime-v1.md) §3.4: `runtime`, `root`, `entrance`, `rev`, plus `scheduler` when deployed and profile keys such as `house` |
+| `:ctx?` | reply `[:ok, <runtime-ctx>]` as defined in [ma-runtime-v1.md](ma-runtime-v1.md) §3.4, including profile keys such as `house` |
 | `:enter <entry-ctx>` | never commit presence: reply `[:entrance, <entrance>]` using the runtime ctx value, or `[:deny, reason]` when root refuses the entry (no access, or no entry target); the entry ctx is discovery data, not a traversal chain |
-| `:register` | argument-free: record the local full actor DID-URL in `msg.from` and send it the current runtime ctx as `:ctx <ctx>` |
+| `:register` | argument-free: record the local full actor DID-URL in `msg.from` and send it the current runtime ctx as `:ctx <ctx>`; a later runtime-ctx change is pushed to every registered actor the same way |
 | `:orphan <actor> from <parent>` | owner request for a live actor, or named-parent request for an unavailable actor, to repair parentage |
 | `:orphans?` | reply with the ctxs of root's live orphaned children |
 | `:put-request <ctx>` | validate and relay one item-to-container transfer |
@@ -99,7 +99,8 @@ manager. [ma-runtime-v1.md](ma-runtime-v1.md) §7.5 defines the publication.
 
 Any local actor MAY send `:register` and `:ctx?` to root. Remote peers SHOULD be
 kept out by the runtime's ordinary ACL policy. Root grants no authority merely
-by recording a subscriber; it only remembers where to send runtime-ctx updates.
+by recording a subscriber. When the runtime ctx changes, root MUST send every
+registered local actor the new ctx as `:ctx <ctx>` and MUST increase `rev`.
 
 ---
 
