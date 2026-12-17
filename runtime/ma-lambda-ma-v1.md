@@ -37,8 +37,8 @@ exchange. It uses the runtime ctx defined in
 ma inbox service. It is not required for base runtime conformance.
 
 The entity roles and use cases of the profile are described in
-[ma-lambda-entities-v1.md](ma-lambda-entities-v1.md). The record and ctx
-field shapes are catalogued in [ma-lambda-ctx-v1.md](ma-lambda-ctx-v1.md).
+[ma-lambda-ma-entities-v1.md](ma-lambda-ma-entities-v1.md). The record and ctx
+field shapes are catalogued in [ma-lambda-ma-ctx-v1.md](ma-lambda-ma-ctx-v1.md).
 
 Actor references crossing a client, runtime, or actor boundary MUST be complete
 DIDs or DID-URLs. `root` and `scheduler` are protocol fragment names: their full
@@ -1310,7 +1310,7 @@ Both are convention verbs outside the normative handshake, like
 ### 6.1 The child ctx record
 
 The normative field catalogue for these shapes and the other lambda-ma
-records is [ma-lambda-ctx-v1.md](ma-lambda-ctx-v1.md).
+records is [ma-lambda-ma-ctx-v1.md](ma-lambda-ma-ctx-v1.md).
 
 A child ctx is the record stored in the parent's `children` map under the
 child's key. It is a flat text-keyed map; receivers MUST tolerate unknown keys.

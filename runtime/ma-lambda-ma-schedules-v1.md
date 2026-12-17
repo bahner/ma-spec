@@ -1,4 +1,4 @@
-# ma-schedules-v1 — Entity Schedule Specification
+# ma-lambda-ma-schedules-v1 — Entity Schedule Specification
 
 **Status:** Recommendation
 **Version:** 1.1.1

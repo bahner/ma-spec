@@ -28,7 +28,7 @@ Companion documents:
   definitions and term format
 - [ma-runtime-v1.md](ma-runtime-v1.md) — runtime specification (§16 Reserved
   names registry)
-- [ma-schedules-v1.md](ma-schedules-v1.md) — static schedule format
+- [ma-lambda-ma-schedules-v1.md](ma-lambda-ma-schedules-v1.md) — static schedule format
 
 ---
 
@@ -131,7 +131,7 @@ runtime restart, so registration MUST happen on **every** load, not just the
 first — see the per-load lifecycle signal in
 [ma-runtime-v1.md §13.2](ma-runtime-v1.md#132-plugin-abi)
 (e.g. the `:start` signal for a kind hosting ma-scheme,
-[ma-scheme-v1.md §3.4](ma-scheme-v1.md#34-the-start-signal--script-definable-every-load)).
+[ma-lambda-ma-scheme-v1.md §3.4](ma-lambda-ma-scheme-v1.md#34-the-start-signal--script-definable-every-load)).
 
 ### 3.2 Verbs
 
@@ -171,7 +171,7 @@ Fires on a recurring cron schedule indefinitely.
 ```
 
 `spec` is a 6-field cron string (`"sec min hour day month weekday"`) or an
-English schedule string. See [ma-schedules-v1.md §4](ma-schedules-v1.md).
+English schedule string. See [ma-lambda-ma-schedules-v1.md §4](ma-lambda-ma-schedules-v1.md).
 
 #### 3.2.2 `:interval`
 
@@ -182,7 +182,7 @@ Fires every N seconds indefinitely.
 ```
 
 `duration` is a compact duration string (e.g. `"30m"`, `"1h"`). See
-[ma-schedules-v1.md §3](ma-schedules-v1.md).
+[ma-lambda-ma-schedules-v1.md §3](ma-lambda-ma-schedules-v1.md).
 
 #### 3.2.3 `:at`
 

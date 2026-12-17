@@ -1,4 +1,4 @@
-# ma-kinds-v1 — the node kinds
+# ma-lambda-ma-kinds-v1 — the node kinds
 
 **Status:** Recommendation
 **Version:** 1.15.7
@@ -9,7 +9,7 @@
 ## Abstract
 
 A 間 world is built from six node kinds, each extending the base
-`/ma/node/0.0.1` protocol ([ma-node-v1.md](ma-node-v1.md)):
+`/ma/node/0.0.1` protocol ([ma-lambda-ma-node-v1.md](ma-lambda-ma-node-v1.md)):
 
 | Kind | What it is |
 | --- | --- |
@@ -26,8 +26,8 @@ with that kind, without knowing its implementation. A kind MAY answer many
 more; these are the only ones required.
 
 Entity roles and use cases are described in
-[ma-lambda-entities-v1.md](ma-lambda-entities-v1.md); the record and ctx
-field shapes are catalogued in [ma-lambda-ctx-v1.md](ma-lambda-ctx-v1.md).
+[ma-lambda-ma-entities-v1.md](ma-lambda-ma-entities-v1.md); the record and ctx
+field shapes are catalogued in [ma-lambda-ma-ctx-v1.md](ma-lambda-ma-ctx-v1.md).
 
 ---
 
@@ -46,7 +46,7 @@ field shapes are catalogued in [ma-lambda-ctx-v1.md](ma-lambda-ctx-v1.md).
 
 ## 1. Notational conventions
 
-Verbs and replies follow [ma-node-v1.md](ma-node-v1.md) and
+Verbs and replies follow [ma-lambda-ma-node-v1.md](ma-lambda-ma-node-v1.md) and
 [ma-messaging-format-v1.md §2.4](../core/ma-messaging-format-v1.md). A verb
 listed here MUST reply `:ok` or `[:ok, <value>]` on success and
 `[:error, <reason>]` on failure, unless stated otherwise. Where a verb

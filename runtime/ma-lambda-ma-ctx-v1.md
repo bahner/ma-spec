@@ -1,4 +1,4 @@
-# ma-lambda-ctx-v1 — Lambda-ma ctx and record shapes
+# ma-lambda-ma-ctx-v1 — Lambda-ma ctx and record shapes
 
 **Status:** Recommendation
 **Version:** 0.1.0
@@ -13,7 +13,7 @@ which invariants apply. It does not describe entry, traversal, parentage, or
 house behaviour; those flows are in
 [ma-lambda-ma-v1.md](ma-lambda-ma-v1.md). The entity roles that use these
 records are described in
-[ma-lambda-entities-v1.md](ma-lambda-entities-v1.md).
+[ma-lambda-ma-entities-v1.md](ma-lambda-ma-entities-v1.md).
 
 The runtime ctx is defined by the base runtime in
 [ma-runtime-v1.md](ma-runtime-v1.md) §3.4. This document lists only the
@@ -103,7 +103,7 @@ in the runtime ctx.
 ### 3.1 Child ctx
 
 A child ctx is the value stored in a parent's `children` map under the child's
-key. See [ma-lambda-entities-v1.md](ma-lambda-entities-v1.md) §2 for the shared
+key. See [ma-lambda-ma-entities-v1.md](ma-lambda-ma-entities-v1.md) §2 for the shared
 entity model.
 
 | Key | Type | Required | Meaning |
@@ -154,7 +154,7 @@ following variants:
 
 A trigger's default `visible` is `"false"`; other movable kinds default to
 visible. Presentation props default as specified by the base node protocol in
-[ma-node-v1.md](ma-node-v1.md).
+[ma-lambda-ma-node-v1.md](ma-lambda-ma-node-v1.md).
 
 ### 3.4 Passage ctx
 

@@ -1,4 +1,4 @@
-# ma-scheme-v1 — Embedded Actor Scripting Language
+# ma-lambda-ma-scheme-v1 — Embedded Actor Scripting Language
 
 **Status:** Recommendation
 **Version:** 1.3.0

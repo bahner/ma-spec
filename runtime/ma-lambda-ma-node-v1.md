@@ -1,4 +1,4 @@
-# ma-node-v1 — the `/ma/node/0.0.1` base protocol
+# ma-lambda-ma-node-v1 — the `/ma/node/0.0.1` base protocol
 
 **Status:** Recommendation
 **Version:** 1.1.0
@@ -128,6 +128,6 @@ The detailed handshake and roll-call semantics are specified in
 ## Companion documents
 
 - [ma-messaging-format-v1.md](../core/ma-messaging-format-v1.md) — the reply terms
-- [ma-kinds-v1.md](ma-kinds-v1.md) — the node kinds that extend this protocol
+- [ma-lambda-ma-kinds-v1.md](ma-lambda-ma-kinds-v1.md) — the node kinds that extend this protocol
 - [ma-lambda-ma-v1.md](ma-lambda-ma-v1.md) — the world profile whose node kinds extend this protocol
 - [ma-standard-actors-v1.md](ma-standard-actors-v1.md) — the reserved `#root` and `#scheduler` actors

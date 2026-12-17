@@ -1,4 +1,4 @@
-# ma-lambda-entities-v1 — Lambda-ma entity model
+# ma-lambda-ma-entities-v1 — Lambda-ma entity model
 
 **Status:** Recommendation
 **Version:** 0.1.0
@@ -10,9 +10,9 @@ This document describes the entity and actor types of the lambda-ma world
 profile: what each type is, how it relates to the rest of the world, and what
 it is useful for. It is the role-and-model companion to three other documents:
 
-- [ma-lambda-ctx-v1.md](ma-lambda-ctx-v1.md) defines the record and ctx field
+- [ma-lambda-ma-ctx-v1.md](ma-lambda-ma-ctx-v1.md) defines the record and ctx field
   shapes these entities publish or consume.
-- [ma-kinds-v1.md](ma-kinds-v1.md) defines the minimum verb surface of each node
+- [ma-lambda-ma-kinds-v1.md](ma-lambda-ma-kinds-v1.md) defines the minimum verb surface of each node
   kind.
 - [ma-lambda-ma-v1.md](ma-lambda-ma-v1.md) defines the behavioural profile:
   entry, traversal, house, parentage, ownership, authority, and events.
@@ -30,9 +30,9 @@ designated by the room owner; and a faucet's items are virtual members, not
 independent entities.
 
 The exact fields of every record named here live in
-[ma-lambda-ctx-v1.md](ma-lambda-ctx-v1.md). The exact required verbs for the
-six base kinds live in [ma-kinds-v1.md](ma-kinds-v1.md), and the base node
-questions in [ma-node-v1.md](ma-node-v1.md). Behavioural rules for movement,
+[ma-lambda-ma-ctx-v1.md](ma-lambda-ma-ctx-v1.md). The exact required verbs for the
+six base kinds live in [ma-lambda-ma-kinds-v1.md](ma-lambda-ma-kinds-v1.md), and the base node
+questions in [ma-lambda-ma-node-v1.md](ma-lambda-ma-node-v1.md). Behavioural rules for movement,
 admission, parentage, and house handoffs live in
 [ma-lambda-ma-v1.md](ma-lambda-ma-v1.md).
 
@@ -46,7 +46,7 @@ authenticated identity that appears as a presence record in a room's
 `children` map. Actor references that cross a client, runtime, or actor boundary
 are full DIDs or DID-URLs. Bare fragments are prose shorthand only.
 
-The node tree is `/ma/node/0.0.1` ([ma-node-v1.md](ma-node-v1.md)). A node has
+The node tree is `/ma/node/0.0.1` ([ma-lambda-ma-node-v1.md](ma-lambda-ma-node-v1.md)). A node has
 one authoritative child collection, `children`, keyed by the child's address.
 Kind-specific views are derived from `children`; they are never stored as
 parallel child collections. A passage is a top-level connection, never a child
@@ -102,7 +102,7 @@ A bare DID is an authenticated identity, not an entity. Lambda-ma defines no
 identity actor behind it. When a bare DID enters a room directly, the room
 synthesises a `h00man` presence record in its own `children` map, keyed by the
 bare DID. The record carries the fields defined in
-[ma-lambda-ctx-v1.md](ma-lambda-ctx-v1.md) §3.2, including `actor`, `did`,
+[ma-lambda-ma-ctx-v1.md](ma-lambda-ma-ctx-v1.md) §3.2, including `actor`, `did`,
 `parent`, `kind: "h00man"`, `protocol: "/ma/agent/0.0.1"`, presentation, and a
 monotone `rev`.
 
@@ -155,7 +155,7 @@ policy and needs no registration. The passage routes a traversal, verifies the
 proof, selects a destination, signs the approval, and relays the destination's
 commit. It does not itself commit or remove presence. The full traversal flow is
 in [ma-lambda-ma-v1.md](ma-lambda-ma-v1.md) §3 and §4; the record shapes are in
-[ma-lambda-ctx-v1.md](ma-lambda-ctx-v1.md) §4.
+[ma-lambda-ma-ctx-v1.md](ma-lambda-ma-ctx-v1.md) §4.
 
 A passage's known endpoints are its initial pair plus rooms that have notified
 it with `:endpoint`. A passage may have more than two endpoints. It supports
@@ -175,7 +175,7 @@ map. Its contents view is derived from `children`; it is not a separate
 collection. A container may be locked, unlocked, opened, and closed, and its
 lock state is owner-controlled. It can be carried by a room child or by another
 parent, and held by a bare DID. Its own ctx is the node ctx defined in
-[ma-lambda-ctx-v1.md](ma-lambda-ctx-v1.md) §3.3, with no extra control fields.
+[ma-lambda-ma-ctx-v1.md](ma-lambda-ma-ctx-v1.md) §3.3, with no extra control fields.
 
 **Use:** chests, bags, inventories, carried kits, crates, and nested
 containers. Container `:contents?` answers with child ctxs; the container's
@@ -233,12 +233,12 @@ the rendered action to its parent room (for example `:narrate` or
 locks triggered by activity, and per-identity state machines that need no
 separate client. The detailed trigger protocol lives in the lambda-ma
 [`actors/trigger.md`](https://github.com/bahner/lambda-ma/blob/main/actors/trigger.md)
-and the minimum kind verbs in [ma-kinds-v1.md](ma-kinds-v1.md) §8.
+and the minimum kind verbs in [ma-lambda-ma-kinds-v1.md](ma-lambda-ma-kinds-v1.md) §8.
 
 ### 3.8 Faucet and virtual items
 
 A faucet is a lambda-ma extension of `/ma/thing/0.0.1` (not one of the six
-base kinds in [ma-kinds-v1.md](ma-kinds-v1.md)). The faucet class entity reports
+base kinds in [ma-lambda-ma-kinds-v1.md](ma-lambda-ma-kinds-v1.md)). The faucet class entity reports
 protocol `/ma/faucet/0.0.1` and kind `thing`, so rooms admit it as an ordinary
 movable thing. It is a routing host: its entity `attributes.routing` declares a
 prefix such as `gold-`, and the class `prefix` prop must match it.
@@ -260,7 +260,7 @@ Class verbs include `:mint` (create one item and propose it to the caller),
 thing handshake and transfer verbs, dispatched by `msg.to`; `:recycle` is the
 faucet-owner removal path. On shutdown the host announces a departure ctx
 (`parent: ""`) for every committed item. The item ctx and placement record are
-defined in [ma-lambda-ctx-v1.md](ma-lambda-ctx-v1.md) §3.7. Reference actor
+defined in [ma-lambda-ma-ctx-v1.md](ma-lambda-ma-ctx-v1.md) §3.7. Reference actor
 details live in
 [lambda-ma REFERENCE](https://github.com/bahner/lambda-ma/blob/main/REFERENCE.md).
 
@@ -291,7 +291,7 @@ Wire details: [ma-standard-actors-v1.md](ma-standard-actors-v1.md) and
 
 The scheduler is the built-in `#scheduler` runtime actor defined in
 [ma-standard-actors-v1.md](ma-standard-actors-v1.md) and
-[ma-schedules-v1.md](ma-schedules-v1.md). It dispatches named timed messages
+[ma-lambda-ma-schedules-v1.md](ma-lambda-ma-schedules-v1.md). It dispatches named timed messages
 back to the fragment that registered them. In lambda-ma it drives agent
 `:wander`, timed roll-call end, and any actor's own scheduled verbs. It is not
 a world entity and has no ownership, room placement, or children.
@@ -310,7 +310,7 @@ optional informative traversal audit evidence.
 **Use:** deployment-level game rules and attributes that an actor may not set
 for itself, authoritative source-side placement for rule engines, and
 audit/handoff coordination. Wire details: [ma-lambda-ma-v1.md](ma-lambda-ma-v1.md)
-§2.1 and §5; records: [ma-lambda-ctx-v1.md](ma-lambda-ctx-v1.md) §5.
+§2.1 and §5; records: [ma-lambda-ma-ctx-v1.md](ma-lambda-ma-ctx-v1.md) §5.
 
 ## 5. Relationships and composition
 
@@ -363,7 +363,7 @@ same collection.
 ## 6. Entity to record map
 
 The record names below are defined in
-[ma-lambda-ctx-v1.md](ma-lambda-ctx-v1.md). Behavioural rules are in
+[ma-lambda-ma-ctx-v1.md](ma-lambda-ma-ctx-v1.md). Behavioural rules are in
 [ma-lambda-ma-v1.md](ma-lambda-ma-v1.md).
 
 | Entity | Authoritative state | Published or derived records | Signed or ephemeral records |
