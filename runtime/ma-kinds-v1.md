@@ -1,8 +1,8 @@
 # ma-kinds-v1 — the node kinds
 
 **Status:** Recommendation
-**Version:** 1.15.4
-**Date:** 13 December 2026
+**Version:** 1.15.5
+**Date:** 18 December 2026
 
 ---
 
@@ -188,7 +188,7 @@ A room is where people and objects gather. It MUST answer:
 | `:dig <passage-did-url> <name>` | owner-only: rebind this room's local exit name to an existing passage and notify it with `:endpoint <self>` |
 | `:fill <direction>` | owner-only: remove this room's local exit and send a signed fill-request; the passage accepts it only from its owner or one of the initial endpoints, broadcasts a one-shot fill to every known endpoint, and ends |
 | `:exit <name> <passage-did-url>` | register an existing passage locally, then MUST notify it with `:endpoint <self>`; registration is an authority decision and MUST be authenticated per [ma-lambda-ma-v1.md](ma-lambda-ma-v1.md) §4.7 |
-| `:look` | reply with the room presentation ctx |
+| `:look` | reply with the room ctx defined in [ma-lambda-ma-v1.md](ma-lambda-ma-v1.md) §6.1 |
 | `:exits?` | reply with the room's exits |
 | `:who?` | reply with the people present |
 | `:occupants?` | reply with the occupants present |

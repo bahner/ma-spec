@@ -1,8 +1,8 @@
 # ma-lambda-ma-v1 - Lambda-ma World Profile
 
 **Status:** Recommendation
-**Version:** 0.31.22
-**Date:** 13 December 2026
+**Version:** 0.31.23
+**Date:** 18 December 2026
 
 ## Abstract
 
@@ -406,8 +406,8 @@ approval is valid.
 On acceptance the room MUST:
 
 1. Write or refresh the child ctx with its own `parent` DID-URL, the
-   traveller's `actor`/`did`, a monotone `rev`, and only allowlisted
-   presentation fields. The room stamps structural fields.
+   traveller's `actor`/`did`, a monotone `rev`, and only the presentation
+   fields allowlisted in 6.1. The room stamps structural fields.
 2. Merge presentation data in this order: the verified user ctx's `attributes`
    and `child` presentation fields (house-enabled), the source attestation's
    `child` fields (no-house), the intent's `name`/`nick`, room defaults. Never
@@ -469,10 +469,10 @@ On a direct commit the room:
    acknowledged with `:ok` or `[:ok, "entered"]`;
 4. broadcasts one arrival event unless the child is hidden.
 
-A bare DID gets a synthesised presence ctx with `kind: "h00man"`. An actor ctx
-keeps its `kind` and presentation; the room stamps `parent` and `rev`. A
-repeated direct entry is
-idempotent and MUST NOT broadcast a second `:arrive`.
+A bare DID gets the synthesised `h00man` presence ctx defined in 6.1. An
+actor ctx keeps its `kind` and presentation; the room stamps `parent` and
+`rev`. A repeated direct entry is idempotent and MUST NOT broadcast a second
+`:arrive`.
 
 A client accepts an entry reply only when `reply_to` matches its newest active
 request and `msg.from` is the requested room. A timeout does not discard an
@@ -1232,8 +1232,9 @@ the change. This reuses the same `:parent`/`:child` idempotent-retry rules and
 is not a separate wire form; the pushed `ctx` MUST still satisfy the base
 identity rules (`actor` names the child, `parent` names the sender). A parent's own
 richer self-description (e.g. a room's current occupants) MAY travel as an
-additional field on that same `ctx`, nested under the key `parent-ctx` so it
-cannot collide with the child's own name/nick/description fields. A child
+additional field on that same `ctx`, nested under the key `parent-ctx` as
+defined in 6.1, so it cannot collide with the child's own
+name/nick/description fields. A child
 SHOULD cache the most recent `parent-ctx` it accepts so it can introspect its
 parent's kind and contents without a separate round trip; this cached data is
 not authenticated beyond the sender check above and MAY be incomplete or absent
@@ -1302,7 +1303,92 @@ held by, or dropped by, a bare-DID caller rather than another parented actor:
 Both are convention verbs outside the normative handshake, like
 `:set-parent`.
 
-### 6.1 Roll-call (tree recount)
+### 6.1 The child ctx record
+
+A child ctx is the record stored in the parent's `children` map under the
+child's key. It is a flat text-keyed map; receivers MUST tolerate unknown keys.
+`actor`, `parent`, `kind`, and `protocol` are structural: the parent validates
+`actor` against the sender and stamps `parent`, and it stamps `rev` on a
+committed presence change. Presentation fields accepted from a child ctx or a
+proof are limited to the allowlist (`name`, `nick`, `description`, `visible`,
+and optional presentation attributes such as `colour`/`color`, `icon`, and
+`image`); a merge MUST NOT accept structural fields, `children`, `exits`,
+`owner`, or secrets.
+
+| Key | Type | Required | Meaning |
+| --- | --- | --- | --- |
+| `actor` | text | MUST | the child's address; equals the `children` map key |
+| `parent` | text | MUST | the storing parent's full DID-URL |
+| `kind` | text | MUST | the actor kind (`h00man`, `agent`, `thing`, `container`, `trigger`, `passage`, or `room`) |
+| `protocol` | text | MUST | the child's protocol ID, e.g. `/ma/thing/0.0.1` |
+| `name`, `nick`, `description` | text | MUST | presentation identity |
+| `visible` | text `"true"` / `"false"` | MAY | `"false"` hides the child from published room state |
+| `fixed` | boolean | MAY | `#t` blocks relocation |
+| `here` | text | MAY | current room DID-URL for a movable actor |
+| `rev` | integer | MUST for bare-DID presence | room-issued monotone presence revision |
+
+A movable kind's child ctx is its node ctx. A trigger defaults to
+`visible: "false"`. A passage adds `endpoints` (the list of rooms that have
+registered it) and `locked` (`"true"` or `"false"`). A container has no
+additional ctx fields; its contents are derived from its own `children` map.
+
+A bare DID has no entity node; the room synthesises its presence record as a
+`h00man` child ctx:
+
+| Key | Type | Meaning |
+| --- | --- | --- |
+| `actor`, `did` | text | the bare DID |
+| `parent` | text | the room's full DID-URL |
+| `kind` | text | `"h00man"` |
+| `protocol` | text | `/ma/agent/0.0.1` |
+| `name`, `nick`, `description` | text | presence identity; name and nick default to the DID |
+| `rev` | integer | monotone presence revision |
+
+#### Room ctx
+
+`room-ctx` is a room's published snapshot. `:look` replies with it, and it is
+the nested `parent-ctx` in every `:child` acknowledgement sent by a room. It is
+a flat text-keyed map:
+
+| Key | Type | Meaning |
+| --- | --- | --- |
+| `protocol` | text | `/ma/room/0.0.1` |
+| `kind` | text | `"room"` |
+| `actor` | text | the room's full DID-URL |
+| `parent` | text | the runtime root's full DID-URL |
+| `rev` | integer | monotone room revision, incremented when the room ctx is published |
+| `name`, `nick`, `description` | text | room identity |
+| `children` | map | child key → child ctx, **visible children only** |
+| `exits` | map | local exit name → passage DID-URL; always published, not a child collection |
+
+A room MUST exclude a hidden child (`visible: "false"`) from `children` in the
+room ctx, from the `parent-ctx` snapshot, and from automatic `:arrive` and
+`:child-ctx` broadcasts. The child remains in the authoritative `children` map
+and continues to receive room broadcasts and direct RPCs.
+
+#### Parent-ctx and child acknowledgements
+
+Every `:child <ctx>` acknowledgement carries the sender's own ctx as a nested
+`parent-ctx` field: the room ctx for a room, and the node or passage ctx
+otherwise. The child caches this snapshot; a `:child` without `parent-ctx`
+clears the cache. It is never a second child collection.
+
+The entry replies that carry a child ctx are:
+
+- a direct bare-DID entry replies `[:ok, <h00man child-ctx>]`;
+- a direct actor entry replies `:ok` or `[:ok, "entered"]` and sends a
+  `:child <ctx>` acknowledgement with the nested `parent-ctx`;
+- a passage entry replies `[:ok, <commit>]`; the commit embeds the committed
+  child ctx, and the passage relays `[:child, <ctx>, <commit>]` to the
+  traveller.
+
+A visible new child is announced to the other children as
+`[:event, :arrive, <child-ctx>]`; a changed known child is broadcast to the
+room's children as `[:event, :child-ctx, <child-ctx>]`. After a room's ctx changes it MUST push a
+fresh `:child <ctx>` to every current child, so each child's cached `parent-ctx`
+stays current.
+
+### 6.2 Roll-call (tree recount)
 
 Any node MAY answer `:roll-call [begin [<seconds>]|end]` and `:roll-call-child`.
 The owner or the current parent authorises a roll-call; a timed `end` may also
@@ -1318,7 +1404,7 @@ and the result is reported as no answers. `begin <seconds>` registers one timed
 `end` through `#scheduler`. Roll-call has no parenting side effects: answering
 is an ordinary idempotent `:parent` announcement.
 
-### 6.2 Item transfer through root
+### 6.3 Item transfer through root
 
 Container transfer is a two-phase, root-relayed form over the same parentage
 handshake. Root is a pure relay: it validates the transfer ctx and forwards it,
@@ -1493,8 +1579,9 @@ terminal and is not a traversal error.
 
 The world-event layer uses unsolicited `[:event, <name>, <args…>]` messages.
 Arrival,
-departure, speech, emotes, transfer, world-building outcomes (`:dig`, `:fill`),
-and ambient narration (`:narrate`) are events. A room emits their narrative text
+departure, child ctx refresh (`:child-ctx`), speech, emotes, transfer,
+world-building outcomes (`:dig`, `:fill`), and ambient narration (`:narrate`)
+are events. A room emits their narrative text
 after its authoritative local state change, except that a passage-mediated
 `:enter` or `:leave` is silent by default and the passage supplies the
 traversal narration (section 4.5). Clients display these events and MUST NOT
