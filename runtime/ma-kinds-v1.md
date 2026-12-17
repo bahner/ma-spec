@@ -1,7 +1,7 @@
 # ma-kinds-v1 — the node kinds
 
 **Status:** Recommendation
-**Version:** 1.15.5
+**Version:** 1.15.6
 **Date:** 18 December 2026
 
 ---
@@ -222,5 +222,6 @@ rules. It MUST answer:
 | `:trigger <id> …` | add, replace, or remove a rule (owner) |
 | `:triggers?` | reply with the rule list (owner) |
 
-The complete trigger behaviour is documented in the lambda-ma
-`actors/trigger.md`.
+The complete trigger behaviour is documented in
+[`actors/trigger.md`](https://github.com/bahner/lambda-ma/blob/main/actors/trigger.md)
+in the lambda-ma repository.
