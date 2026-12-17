@@ -1,7 +1,7 @@
 # ma-kinds-v1 — the node kinds
 
 **Status:** Recommendation
-**Version:** 1.15.6
+**Version:** 1.15.7
 **Date:** 18 December 2026
 
 ---
@@ -24,6 +24,10 @@ This document specifies the verbs each kind MUST answer, above the base node
 surface. A MUST verb is the minimum a foreign actor needs in order to interact
 with that kind, without knowing its implementation. A kind MAY answer many
 more; these are the only ones required.
+
+Entity roles and use cases are described in
+[ma-lambda-entities-v1.md](ma-lambda-entities-v1.md); the record and ctx
+field shapes are catalogued in [ma-lambda-ctx-v1.md](ma-lambda-ctx-v1.md).
 
 ---
 
