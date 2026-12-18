@@ -1,7 +1,7 @@
 # ma-lambda-ma-v1 - Lambda-ma World Profile
 
 **Status:** Recommendation
-**Version:** 0.31.24
+**Version:** 0.32.0
 **Date:** 18 December 2026
 
 ## Abstract
@@ -36,9 +36,9 @@ exchange. It uses the runtime ctx defined in
 [ma-runtime-v1.md](ma-runtime-v1.md) §3.4, and is a world-layer profile over the
 ma inbox service. It is not required for base runtime conformance.
 
-The entity roles and use cases of the profile are described in
-[ma-lambda-ma-entities-v1.md](ma-lambda-ma-entities-v1.md). The record and ctx
-field shapes are catalogued in [ma-lambda-ma-ctx-v1.md](ma-lambda-ma-ctx-v1.md).
+The entity roles, per-kind verbs and command surfaces, and record and ctx field
+shapes are defined in
+[ma-lambda-ma-kinds-v1.md](ma-lambda-ma-kinds-v1.md).
 
 Actor references crossing a client, runtime, or actor boundary MUST be complete
 DIDs or DID-URLs. `root` and `scheduler` are protocol fragment names: their full
@@ -146,22 +146,8 @@ source room is not told to remove anyone.
 
 A traversal intent is a flat CBOR map signed by the traveller as a
 `COSE_Sign1`. It records consent to one movement and makes no presence claim.
-It is not a child ctx. It MUST NOT contain `parent`, `kind`, `protocol`,
-`actor`, `children`, `exits`, `owner`, `rev`, a destination room, a lock
-secret, an admission key, or a deployment-reserved attribute such as mana.
-
-| Key | Type | Required | Meaning |
-| --- | --- | --- | --- |
-| `intent` | text | MUST | the literal `"traverse"` |
-| `did` | text | MUST | bare DID for a bare-DID client, or full actor DID-URL for an agent or thing |
-| `source` | text | MUST for an attested intent; MAY be omitted for a direct intent | full DID-URL of the room being left |
-| `passage` | text | MUST | full DID-URL of the passage |
-| `traverseId` | text | MUST | fresh opaque identifier minted by the traveller |
-| `expiresAt` | integer | MUST | absolute expiry, Unix seconds |
-| `issuedAt` | integer | SHOULD | issue time, Unix seconds |
-| `presenceRev` | integer | MAY | the traveller's current child `rev` in the source room |
-| `name` | text | MAY | presentation hint |
-| `nick` | text | MAY | presentation hint |
+It is not a child ctx. Its field shape, required fields, and forbidden fields
+are defined in [ma-lambda-ma-kinds-v1.md](ma-lambda-ma-kinds-v1.md) §13.2.
 
 Example:
 
@@ -411,7 +397,8 @@ On acceptance the room MUST:
 
 1. Write or refresh the child ctx with its own `parent` DID-URL, the
    traveller's `actor`/`did`, a monotone `rev`, and only the presentation
-   fields allowlisted in 6.1. The room stamps structural fields.
+   fields defined in [ma-lambda-ma-kinds-v1.md](ma-lambda-ma-kinds-v1.md) §3.3.
+   The room stamps structural fields.
 2. Merge presentation data in this order: the verified user ctx's `attributes`
    and `child` presentation fields (house-enabled), the source attestation's
    `child` fields (no-house), the intent's `name`/`nick`, room defaults. Never
@@ -473,7 +460,8 @@ On a direct commit the room:
    acknowledged with `:ok` or `[:ok, "entered"]`;
 4. broadcasts one arrival event unless the child is hidden.
 
-A bare DID gets the synthesised `h00man` presence ctx defined in 6.1. An
+A bare DID gets the synthesised `h00man` presence ctx defined in
+[ma-lambda-ma-kinds-v1.md](ma-lambda-ma-kinds-v1.md) §9.3.1. An
 actor ctx keeps its `kind` and presentation; the room stamps `parent` and
 `rev`. A repeated direct entry is idempotent and MUST NOT broadcast a second
 `:arrive`.
@@ -921,25 +909,13 @@ A room that is leaving a shared passage without destroying it uses
 `:endpoint <self> remove`; the other endpoints keep their exits and the
 passage continues.
 
-A `fill` also sends a COSE-signed fill-request to the passage. The passage
-accepts it only from its owner or one of the initial endpoint rooms:
-
-```text
-fill-request = COSE(room, { fill: "passage", passage: <passage DID-URL>,
-                            requestedAt, expiresAt })
-```
-
-The passage verifies that `msg.from` is its owner or one of the initial endpoint
-rooms, that the request is signed by `msg.from`, that the requesting room is a
-known endpoint, and that the request names the passage. It then signs and sends
-a fill-broadcast once to every known endpoint:
-
-```text
-fill-broadcast = COSE(passage, { fill: "passage",
-                                 passage: <passage DID-URL>,
-                                 request: <fill-request bytes>,
-                                 checkedAt, expiresAt })
-```
+A `fill` also sends a COSE-signed fill-request to the passage (shape:
+[ma-lambda-ma-kinds-v1.md](ma-lambda-ma-kinds-v1.md) §13.8). The passage
+accepts it only from its owner or one of the initial endpoint rooms. It verifies
+that `msg.from` is its owner or one of the initial endpoint rooms, that the
+request is signed by `msg.from`, that the requesting room is a known endpoint,
+and that the request names the passage. It then signs and sends a fill-broadcast
+(same section) once to every known endpoint.
 
 Each endpoint verifies that the passage is in its `exits`, verifies the
 passage's COSE signature, and verifies that the embedded request names the same
@@ -984,18 +960,8 @@ DID-URL for an agent), so that `:resume` can complete a lost traversal. It is a
 delivery aid, not authority: the signed intent, proof, approval, redirect, and
 commit remain the authority for everything they state.
 
-```text
-traversals[subject] = {
-  intent:       <intent bytes>,
-  attestation?: <attestation bytes>,
-  user?:        <user ctx bytes>,
-  approval?:    <approval bytes>,
-  redirect?:    <redirect bytes>,
-  commit?:      <commit bytes>,
-  updatedAt:    <unix seconds>,
-  expiresAt:    <unix seconds>
-}
-```
+The record shape is defined in
+[ma-lambda-ma-kinds-v1.md](ma-lambda-ma-kinds-v1.md) §13.9.
 
 The passage creates or updates the record as the traversal progresses: the
 intent and proof on the request, the approval when it selects a destination,
@@ -1142,17 +1108,8 @@ House MUST verify the intent's COSE signature and require its issuer to equal
 future. It MUST look up its own latest stored placement for `intent.did` and
 MUST NOT trust a `source` value in the intent. It signs:
 
-```text
-user-ctx = COSE(house, {
-  subject:    intent.did,
-  location:   <room DID-URL>,
-  child:      <stored child ctx>,
-  attributes: <map>,
-  checkedAt,
-  expiresAt,
-  intent:     <original intent bytes>
-})
-```
+The `user-ctx` shape is defined in
+[ma-lambda-ma-kinds-v1.md](ma-lambda-ma-kinds-v1.md) §13.4.
 
 `location` and `child` MUST come from house's stored placement, not from the
 caller. `attributes` MUST be the user's stored attribute map, returned in full
@@ -1237,7 +1194,8 @@ is not a separate wire form; the pushed `ctx` MUST still satisfy the base
 identity rules (`actor` names the child, `parent` names the sender). A parent's own
 richer self-description (e.g. a room's current occupants) MAY travel as an
 additional field on that same `ctx`, nested under the key `parent-ctx` as
-defined in 6.1, so it cannot collide with the child's own
+defined in [ma-lambda-ma-kinds-v1.md](ma-lambda-ma-kinds-v1.md) §3.4.2, so it
+cannot collide with the child's own
 name/nick/description fields. A child
 SHOULD cache the most recent `parent-ctx` it accepts so it can introspect its
 parent's kind and contents without a separate round trip; this cached data is
@@ -1307,93 +1265,14 @@ held by, or dropped by, a bare-DID caller rather than another parented actor:
 Both are convention verbs outside the normative handshake, like
 `:set-parent`.
 
-### 6.1 The child ctx record
+### 6.1 Ctx and record shapes
 
-The normative field catalogue for these shapes and the other lambda-ma
-records is [ma-lambda-ma-ctx-v1.md](ma-lambda-ma-ctx-v1.md).
-
-A child ctx is the record stored in the parent's `children` map under the
-child's key. It is a flat text-keyed map; receivers MUST tolerate unknown keys.
-`actor`, `parent`, `kind`, and `protocol` are structural: the parent validates
-`actor` against the sender and stamps `parent`, and it stamps `rev` on a
-committed presence change. Presentation fields accepted from a child ctx or a
-proof are limited to the allowlist (`name`, `nick`, `description`, `visible`,
-and optional presentation attributes such as `colour`/`color`, `icon`, and
-`image`); a merge MUST NOT accept structural fields, `children`, `exits`,
-`owner`, or secrets.
-
-| Key | Type | Required | Meaning |
-| --- | --- | --- | --- |
-| `actor` | text | MUST | the child's address; equals the `children` map key |
-| `parent` | text | MUST | the storing parent's full DID-URL |
-| `kind` | text | MUST | the actor kind (`h00man`, `agent`, `thing`, `container`, `trigger`, `passage`, or `room`) |
-| `protocol` | text | MUST | the child's protocol ID, e.g. `/ma/thing/0.0.1` |
-| `name`, `nick`, `description` | text | MUST | presentation identity |
-| `visible` | text `"true"` / `"false"` | MAY | `"false"` hides the child from published room state |
-| `fixed` | boolean | MAY | `#t` blocks relocation |
-| `here` | text | MAY | current room DID-URL for a movable actor |
-| `rev` | integer | MUST for bare-DID presence | room-issued monotone presence revision |
-
-A movable kind's child ctx is its node ctx. A trigger defaults to
-`visible: "false"`. A passage adds `endpoints` (the list of rooms that have
-registered it) and `locked` (`"true"` or `"false"`). A container has no
-additional ctx fields; its contents are derived from its own `children` map.
-
-A bare DID has no entity node; the room synthesises its presence record as a
-`h00man` child ctx:
-
-| Key | Type | Meaning |
-| --- | --- | --- |
-| `actor`, `did` | text | the bare DID |
-| `parent` | text | the room's full DID-URL |
-| `kind` | text | `"h00man"` |
-| `protocol` | text | `/ma/agent/0.0.1` |
-| `name`, `nick`, `description` | text | presence identity; name and nick default to the DID |
-| `rev` | integer | monotone presence revision |
-
-#### Room ctx
-
-`room-ctx` is a room's published snapshot. `:look` replies with it, and it is
-the nested `parent-ctx` in every `:child` acknowledgement sent by a room. It is
-a flat text-keyed map:
-
-| Key | Type | Meaning |
-| --- | --- | --- |
-| `protocol` | text | `/ma/room/0.0.1` |
-| `kind` | text | `"room"` |
-| `actor` | text | the room's full DID-URL |
-| `parent` | text | the runtime root's full DID-URL |
-| `rev` | integer | monotone room revision, incremented when the room ctx is published |
-| `name`, `nick`, `description` | text | room identity |
-| `children` | map | child key → child ctx, **visible children only** |
-| `exits` | map | local exit name → passage DID-URL; always published, not a child collection |
-
-A room MUST exclude a hidden child (`visible: "false"`) from `children` in the
-room ctx, from the `parent-ctx` snapshot, and from automatic `:arrive` and
-`:child-ctx` broadcasts. The child remains in the authoritative `children` map
-and continues to receive room broadcasts and direct RPCs.
-
-#### Parent-ctx and child acknowledgements
-
-Every `:child <ctx>` acknowledgement carries the sender's own ctx as a nested
-`parent-ctx` field: the room ctx for a room, and the node or passage ctx
-otherwise. The child caches this snapshot; a `:child` without `parent-ctx`
-clears the cache. It is never a second child collection.
-
-The entry replies that carry a child ctx are:
-
-- a direct bare-DID entry replies `[:ok, <h00man child-ctx>]`;
-- a direct actor entry replies `:ok` or `[:ok, "entered"]` and sends a
-  `:child <ctx>` acknowledgement with the nested `parent-ctx`;
-- a passage entry replies `[:ok, <commit>]`; the commit embeds the committed
-  child ctx, and the passage relays `[:child, <ctx>, <commit>]` to the
-  traveller.
-
-A visible new child is announced to the other children as
-`[:event, :arrive, <child-ctx>]`; a changed known child is broadcast to the
-room's children as `[:event, :child-ctx, <child-ctx>]`. After a room's ctx changes it MUST push a
-fresh `:child <ctx>` to every current child, so each child's cached `parent-ctx`
-stays current.
+The field shapes for the child ctx, bare-DID presence, room ctx, nested
+`parent-ctx`, `exits`, presentation entries, traversal statements, and recovery
+records are defined in
+[ma-lambda-ma-kinds-v1.md](ma-lambda-ma-kinds-v1.md) §3.3, §3.4.2, §9.3,
+§9.3.1, §9.4.8, and §13. This section specifies the parentage algorithms that
+use them.
 
 ### 6.2 Roll-call (tree recount)
 
@@ -1451,27 +1330,11 @@ gate and the new entity's location, not its parent. It MUST require the forger
 to be present in its `children`; a forge from an absent caller is refused with
 `[:error, reason]`.
 
-Forge ctx MUST contain:
-
-| Key | Type | Meaning |
-| --- | --- | --- |
-| `kind` | text | Protocol id of the kind to create, e.g. `/ma/thing/0.0.1`. |
-| `name` | text | Name of the new entity. |
-
-Forge ctx MAY contain:
-
-| Key | Type | Meaning |
-| --- | --- | --- |
-| `behaviour` | text | Optional behaviour CID override for the new entity. |
-
-Forge ctx MUST NOT contain an `owner` field. The new entity's owner is always
-the bare DID or actor DID-URL in `msg.from` of the `:forge` request.
-
-The new entity's `parent` is also `msg.from`: a forged entity is born into the
-forger's hand, never into the room's `children`. Its initial `here` is the room.
-
-Forge ctx MUST NOT contain caller-supplied initialisation code or text. The
-room is solely responsible for the new entity's initial state.
+The `forge-ctx` shape and its required fields are defined in
+[ma-lambda-ma-kinds-v1.md](ma-lambda-ma-kinds-v1.md) §9.4.6. The new entity's
+owner and `parent` are the bare DID or actor DID-URL in `msg.from`: a forged
+entity is born into the forger's hand, never into the room's `children`. Its
+initial `here` is the room.
 
 The room MAY refuse a `:forge` request for any local policy reason (for example,
 an occupancy limit) by replying `[:error, reason]`. On refusal, no entity is
@@ -1561,7 +1424,9 @@ policy. Implementations MUST protect `:exit` registration as specified in 4.7.
 
 ## 9. Replies and World Events
 
-Lambda-ma has two separate message layers.
+The payload shapes for technical replies and world events are defined in
+[ma-lambda-ma-kinds-v1.md](ma-lambda-ma-kinds-v1.md) §14. Lambda-ma has two
+separate message layers.
 
 The technical layer uses actor replies and direct technical messages. Queries,
 structured state, configuration, validation, and errors MUST use `:ok`,
