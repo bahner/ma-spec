@@ -94,8 +94,8 @@ media type tree.
 | `application/vnd.ma.emote` | `/ma/inbox/0.0.1` | [ma-emote-messages-v1.md](ma-emote-messages-v1.md) |
 | `application/vnd.ma.identity.publish.request` | `/ma/ipfs/0.0.1` | [ma-ipfs-service-v1.md](ma-ipfs-service-v1.md) |
 | `application/vnd.ma.ipfs.request` | `/ma/ipfs/0.0.1` | [ma-ipfs-service-v1.md](ma-ipfs-service-v1.md) |
-| `application/vnd.ma.crud.request` | `/ma/crud/0.0.1` | [ma-crud-service-v1.md](../runtime/ma-crud-service-v1.md) |
-| `application/vnd.ma.crud.reply` | `/ma/crud/0.0.1` | [ma-crud-service-v1.md](../runtime/ma-crud-service-v1.md) |
+| `application/vnd.ma.crud.request` | `/ma/crud/0.0.1` | [crud-service-v1.md](../runtime/crud-service-v1.md) |
+| `application/vnd.ma.crud.reply` | `/ma/crud/0.0.1` | [crud-service-v1.md](../runtime/crud-service-v1.md) |
 
 Profile-specific types MAY be defined outside this specification.
 Their semantics are non-normative for the base format.
@@ -240,7 +240,7 @@ All messages and envelopes are CBOR-encoded (RFC 8949) for transport.
 - [did:ma DID Document Format](../did-ma-spec-v1.1.md)
 - [Inbox Service v1](ma-inbox-service-v1.md)
 - [IPFS Service v1](ma-ipfs-service-v1.md)
-- [CRUD Service v1](../runtime/ma-crud-service-v1.md)
+- [CRUD Service v1](../runtime/crud-service-v1.md)
 - [ACL Model v1](ma-acl-v1.md)
 - [RFC 8949 — CBOR](https://www.rfc-editor.org/rfc/rfc8949)
 - [FIPS 204 — ML-DSA](https://csrc.nist.gov/pubs/fips/204/final)

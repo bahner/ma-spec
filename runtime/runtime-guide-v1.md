@@ -10,7 +10,7 @@ This guide is a prose introduction to the 間 runtime. It is written for
 operators deploying a runtime and developers writing entity plugins. It
 assumes familiarity with IPFS and the `did:ma` method.
 
-For the normative specification, see [ma-runtime-v1.md](ma-runtime-v1.md).
+For the normative specification, see [runtime-v1.md](runtime-v1.md).
 
 ---
 
@@ -160,7 +160,7 @@ Structured data (config, entities, kinds, ACLs) is read and written
 exclusively through a separate service, `/ma/crud/0.0.1` — never through
 `/ma/inbox/0.0.1`. Paths are `/`-separated, e.g. `/config`, `/config/ttl`,
 `/kinds/ma/stateless/python/0.0.1`, `/entities/fortune`. See
-[ma-crud-service-v1.md](ma-crud-service-v1.md) for the full wire protocol.
+[crud-service-v1.md](crud-service-v1.md) for the full wire protocol.
 
 There is no `:`/dot-path CRUD grammar layered on top of `/ma/inbox/0.0.1`
 (`:config.ttl`, `:kinds.<protocol>`, or similar) — no such syntax is valid
@@ -208,7 +208,7 @@ deleting an entity requires `delete` + `entities`, and registering/replacing
 an entity requires the entity's own `kind` protocol ID as a capability.
 Kind management, config management, and ACL-document management currently
 require nothing beyond the blanket `crud` capability — see
-[ma-runtime-v1.md §12.3](ma-runtime-v1.md#123-built-in-capability-strings).
+[runtime-v1.md §12.3](runtime-v1.md#123-built-in-capability-strings).
 
 ---
 
@@ -253,7 +253,7 @@ against the root ACL before anything else:
   the reference runtime. Fragment-addressed messages are instead checked
   against the target entity's own ACL, using the term's verb atom as the
   required capability (see
-  [ma-runtime-v1.md §5.3](ma-runtime-v1.md#53-inbox-service--mainbox001)).
+  [runtime-v1.md §5.3](runtime-v1.md#53-inbox-service--mainbox001)).
 
 Owners bypass all of the above unconditionally.
 

@@ -73,7 +73,7 @@ Companion documents:
 
 - [zscheme-v1.md](../zscheme/zscheme-v1.md) — the unrelated, larger,
   client-side Scheme dialect (see note above — do not confuse the two)
-- [ma-runtime-v1.md](ma-runtime-v1.md) — entity/kind plugin model, ACL,
+- [runtime-v1.md](runtime-v1.md) — entity/kind plugin model, ACL,
   fragment routing, and behaviour-source resolution (`EntityNode.behaviour`,
   `KindNode.behaviour` source links)
 - [ma-messaging-format-v1.md](../core/ma-messaging-format-v1.md) — term format
@@ -114,11 +114,11 @@ be interpreted as described in RFC 2119.
 
 - **Host** — the entity plugin binary (any Extism-capable language) that
   embeds an ma-scheme reader/evaluator and exposes it to the runtime via
-  the plugin ABI defined in [ma-runtime-v1.md](ma-runtime-v1.md).
+  the plugin ABI defined in [runtime-v1.md](runtime-v1.md).
 - **Script** — the ma-scheme source text a host receives via the
   `:set-behaviour` signal (§3.2). The runtime resolves it from wherever it
   is actually stored (a single `EntityNode.behaviour` reference — see
-  [ma-runtime-v1.md §13.2.2](ma-runtime-v1.md#1322-behaviour-resolution))
+  [runtime-v1.md §13.2.2](runtime-v1.md#1322-behaviour-resolution))
   and always hands the host back plain text, as stored — no runtime-level
   composition of any kind; a script MAY compose further library content
   into itself via `ma-include-ipfs` (§11.1), the one narrowly-scoped
@@ -164,7 +164,7 @@ be interpreted as described in RFC 2119.
 ## 3. Lifecycle — `on-message`, `on-signal`
 
 A conforming host implements the general plugin ABI defined in
-[ma-runtime-v1.md §13.2](ma-runtime-v1.md#132-plugin-abi): **exactly two**
+[runtime-v1.md §13.2](runtime-v1.md#132-plugin-abi): **exactly two**
 Wasm-level exports, always — `on_message` for incoming messages, `on_signal`
 for every runtime-originated lifecycle event. An earlier draft of this
 specification had six separately-named exports (`set_state`/
@@ -248,7 +248,7 @@ involvement.
 
 Fires **only if a behaviour reference resolves** to something (i.e. the
 kind declares a `behaviour` dialect per
-[ma-runtime-v1.md §10.2](ma-runtime-v1.md#102-kindnode-structure) and
+[runtime-v1.md §10.2](runtime-v1.md#102-kindnode-structure) and
 `EntityNode.behaviour` points at actual content). The associated data is
 already fully resolved, plain ma-scheme source text — the host parses and
 evaluates it top-to-bottom in a fresh environment, defining `on-signal`/
@@ -268,7 +268,7 @@ Fires **at most once, ever**, for a given entity — only as part of its
 very first load, after `:set-state`/`:set-behaviour` have already fired
 (so `on-signal`/`on-message`/helpers already exist and any pre-existing
 state is already loaded) — per the atomicity guarantee in
-[ma-runtime-v1.md §13.2](ma-runtime-v1.md#132-plugin-abi) (this runs
+[runtime-v1.md §13.2](runtime-v1.md#132-plugin-abi) (this runs
 *before* the entity is reachable by any message). It never fires again on
 a later reload.
 
@@ -302,7 +302,7 @@ common case is simply seeding initial state via `set-prop!`, leaving the
 behaviour template's own definitions untouched. `payload` is entirely
 optional; a kind MAY require it to be present and reject creation with a
 clear error if it is missing or malformed (per
-[ma-runtime-v1.md §13.2.1](ma-runtime-v1.md#1321-creation-payload)).
+[runtime-v1.md §13.2.1](runtime-v1.md#1321-creation-payload)).
 
 ### 3.4 The `:start` signal — script-definable, every load
 
@@ -418,7 +418,7 @@ dispatch on `msg-type`, not `msg-content-type`:
 ```
 
 In practice, fragment-addressed dispatch delivers only these `msg-type`
-values to a script (per [ma-runtime-v1.md §9](ma-runtime-v1.md#9-fragment-routing)):
+values to a script (per [runtime-v1.md §9](runtime-v1.md#9-fragment-routing)):
 `"application/vnd.ma.chat"`, `"application/vnd.ma.emote"`,
 `"application/vnd.ma.broadcast"`, and `"application/vnd.ma.message"`.
 Other message types defined elsewhere in ma
@@ -781,7 +781,7 @@ explicitly for any state change to survive an entity reload.**
 table immediately (visible to subsequent `get-prop` calls within the same
 running session, including later dispatches, since the host's live
 environment persists across messages the way any stateful plugin's memory
-does — see [ma-runtime-v1.md](ma-runtime-v1.md)); none of that is durably
+does — see [runtime-v1.md](runtime-v1.md)); none of that is durably
 persisted until `(ma-save-state!)` actually calls the host's underlying
 state mechanism (`ma_set_state` in the reference runtime). If the entity
 is reloaded (e.g. a runtime restart) before `(ma-save-state!)` is called,
@@ -809,7 +809,7 @@ case — no worse off than before `ma-save-state!` existed.
 
 Because state is persisted through the same mechanism as every other
 entity's state — encrypted before being stored (see
-[ma-runtime-v1.md](ma-runtime-v1.md)) — its contents are not readable by
+[runtime-v1.md](runtime-v1.md)) — its contents are not readable by
 anyone fetching the raw persisted bytes off IPFS.
 
 **Stdlib/prelude is composed via `ma-include-ipfs`, not stored in state
@@ -1152,7 +1152,7 @@ unlike the verb table above for `on-message`).
 A kind that hosts ma-scheme (e.g. the reference `/ma/scheme/actor/0.0.1`,
 optionally declaring a kind-level `behaviour` CID containing a standard
 library source layer per
-[ma-runtime-v1.md §10.2](ma-runtime-v1.md#102-kindnode-structure)) MUST:
+[runtime-v1.md §10.2](runtime-v1.md#102-kindnode-structure)) MUST:
 
 - Persist state either in the hosting kind itself or in a derived stateful kind.
   The reference `/ma/scheme/actor/0.0.1` is a stateless host (no
@@ -1165,12 +1165,12 @@ library source layer per
   binary" case (that's what a kind like `/ma/python/actor/0.0.1` is for,
   which has no scriptable behaviour at all).
 - Export **exactly two** Wasm functions, `on_message` and `on_signal`
-  (§14.2 in ma-runtime-v1.md) — for a kind whose whole purpose is hosting
+  (§14.2 in runtime-v1.md) — for a kind whose whole purpose is hosting
   arbitrary, unknown-in-advance scripts, both exports MUST always be
   present at the Wasm level regardless of what any given script happens
   to define, since the host can't know in advance which signals a loaded
   script cares about. There is no `KindNode.api`/`lifecycle` field to
-  populate — both have been removed (ma-runtime-v1.md §10.2); this kind's
+  populate — both have been removed (runtime-v1.md §10.2); this kind's
   Wasm export list is simply always these two, unconditionally.
    - `on_signal` MUST decode the incoming term (§3) and:
       - For `:set-state`: decode the given bytes into the live state table
@@ -1333,6 +1333,6 @@ An implementation conforms to this specification if it:
 ## 19. References
 
 - [zscheme-v1.md](../zscheme/zscheme-v1.md)
-- [ma-runtime-v1.md](ma-runtime-v1.md)
+- [runtime-v1.md](runtime-v1.md)
 - [ma-messaging-format-v1.md](../core/ma-messaging-format-v1.md)
 - [ma-acl-v1.md](../core/ma-acl-v1.md)

@@ -26,9 +26,9 @@ Companion documents:
 
 - [ma-messaging-format-v1.md](../core/ma-messaging-format-v1.md) — message-type
   definitions and term format
-- [ma-runtime-v1.md](ma-runtime-v1.md) — runtime specification (§16 Reserved
+- [runtime-v1.md](runtime-v1.md) — runtime specification (§16 Reserved
   names registry)
-- [ma-lambda-ma-schedules-v1.md](ma-lambda-ma-schedules-v1.md) — static schedule format
+- [lambda-ma-schedules-v1.md](lambda-ma-schedules-v1.md) — static schedule format
 
 ---
 
@@ -68,7 +68,7 @@ Root is the runtime's local trust anchor and, when its profile defines an entry
 target, world entry point. Every runtime MUST provide it under the reserved
 fragment `root`. It is an ordinary entity
 loaded from the manifest; it is not a lifecycle manager. Actor creation is
-`:forge` on a room (see [ma-lambda-ma-v1.md](ma-lambda-ma-v1.md) §7) or the
+`:forge` on a room (see [lambda-ma-v1.md](lambda-ma-v1.md) §7) or the
 runtime's `ma_create_entity` host primitive, and actor removal is `:recycle`
 or CRUD.
 
@@ -79,7 +79,7 @@ forward identity commands.
 
 | Verb | Effect |
 |------|--------|
-| `:ctx?` | reply `[:ok, <runtime-ctx>]` as defined in [ma-runtime-v1.md](ma-runtime-v1.md) §3.4, including profile keys such as `entrance` and `house` in lambda-ma |
+| `:ctx?` | reply `[:ok, <runtime-ctx>]` as defined in [runtime-v1.md](runtime-v1.md) §3.4, including profile keys such as `entrance` and `house` in lambda-ma |
 | `:enter <entry-ctx>` | never commit presence: reply `[:entrance, <entrance>]` using the entry target defined by the runtime's profile (in lambda-ma, root's `start` prop), or `[:deny, reason]` when root refuses the entry (no access, or no valid entry target configured); the entry ctx is discovery data, not a traversal chain |
 | `:register` | argument-free: send the current runtime ctx once to the caller's local full actor DID-URL in `msg.from` as `:ctx <ctx>`; root does not retain the caller or push later updates |
 | `:orphan <actor> from <parent>` | owner request for a live actor, or named-parent request for an unavailable actor, to repair parentage |
@@ -96,7 +96,7 @@ is not configured as a full DID-URL.
 A runtime MAY additionally route a specifically addressed `#root :publish`
 request to its identity publisher. That is a transport-level runtime hook, not
 part of root's world verb set, and does not make root an entity-lifecycle
-manager. [ma-runtime-v1.md](ma-runtime-v1.md) §7.5 defines the publication.
+manager. [runtime-v1.md](runtime-v1.md) §7.5 defines the publication.
 
 ### 2.3 ACL
 
@@ -134,9 +134,9 @@ dispatches for **itself only** — recurring (`:cron`, `:interval`), one-shot
 (`:at`, `:in`), or random re-trigger (`:random`). Schedules do not survive a
 runtime restart, so registration MUST happen on **every** load, not just the
 first — see the per-load lifecycle signal in
-[ma-runtime-v1.md §13.2](ma-runtime-v1.md#132-plugin-abi)
+[runtime-v1.md §13.2](runtime-v1.md#132-plugin-abi)
 (e.g. the `:start` signal for a kind hosting ma-scheme,
-[ma-lambda-ma-scheme-v1.md §3.4](ma-lambda-ma-scheme-v1.md#34-the-start-signal--script-definable-every-load)).
+[lambda-ma-scheme-v1.md §3.4](lambda-ma-scheme-v1.md#34-the-start-signal--script-definable-every-load)).
 
 ### 3.2 Verbs
 
@@ -176,7 +176,7 @@ Fires on a recurring cron schedule indefinitely.
 ```
 
 `spec` is a 6-field cron string (`"sec min hour day month weekday"`) or an
-English schedule string. See [ma-lambda-ma-schedules-v1.md §4](ma-lambda-ma-schedules-v1.md).
+English schedule string. See [lambda-ma-schedules-v1.md §4](lambda-ma-schedules-v1.md).
 
 #### 3.2.2 `:interval`
 
@@ -187,7 +187,7 @@ Fires every N seconds indefinitely.
 ```
 
 `duration` is a compact duration string (e.g. `"30m"`, `"1h"`). See
-[ma-lambda-ma-schedules-v1.md §3](ma-lambda-ma-schedules-v1.md).
+[lambda-ma-schedules-v1.md §3](lambda-ma-schedules-v1.md).
 
 #### 3.2.3 `:at`
 
@@ -267,4 +267,4 @@ implementations. They MUST NOT be used for user-defined entities.
 | `scheduler` | Dynamic schedule registration (§3) |
 
 These names are also listed in the normative reserved-names registry at
-[ma-runtime-v1.md §15](ma-runtime-v1.md).
+[runtime-v1.md §15](runtime-v1.md).

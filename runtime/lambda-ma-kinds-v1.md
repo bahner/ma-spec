@@ -16,20 +16,20 @@ and record catalogue into one reference.
 
 Behavioural algorithms — entry, traversal routing, parentage, ownership
 handoffs, house reconciliation, and authority checks — are specified in
-[ma-lambda-ma-v1.md](ma-lambda-ma-v1.md). This document defines the wire
+[lambda-ma-v1.md](lambda-ma-v1.md). This document defines the wire
 shapes and command surfaces those algorithms exchange. Where a detail is purely
 an algorithm, it is referenced there rather than repeated here.
 
 Companion documents:
 
-- [ma-lambda-ma-v1.md](ma-lambda-ma-v1.md) — the behavioural world profile
-- [ma-standard-actors-v1.md](ma-standard-actors-v1.md) — the reserved `#root`
+- [lambda-ma-v1.md](lambda-ma-v1.md) — the behavioural world profile
+- [standard-actors-v1.md](standard-actors-v1.md) — the reserved `#root`
   and `#scheduler` actors
 - [ma-messaging-format-v1.md](../core/ma-messaging-format-v1.md) — message
   envelopes and term encoding
-- [ma-runtime-v1.md](ma-runtime-v1.md) — runtime spec, including the base
+- [runtime-v1.md](runtime-v1.md) — runtime spec, including the base
   runtime ctx (§3.4)
-- [ma-lambda-ma-schedules-v1.md](ma-lambda-ma-schedules-v1.md) — dynamic
+- [lambda-ma-schedules-v1.md](lambda-ma-schedules-v1.md) — dynamic
   schedules
 
 ---
@@ -280,7 +280,7 @@ nested snapshot is never a second child collection. A child terminates its
 membership with a ctx whose `parent` is empty.
 
 `:parent`/`:child` verification, retry idempotency, roll-call, and traversal
-completion rules are algorithms in [ma-lambda-ma-v1.md](ma-lambda-ma-v1.md) §6.
+completion rules are algorithms in [lambda-ma-v1.md](lambda-ma-v1.md) §6.
 
 #### 3.4.3 `:prop`
 
@@ -309,7 +309,7 @@ Request    [":here", <room-did-url>]
 `:roll-call-child` to known children; each answers by re-announcing with
 `:parent <ctx>`. `:roll-call end` swaps the shadow map into the authoritative
 `children`. A timed end may be registered through `#scheduler`. The full recount
-and repair algorithms are in [ma-lambda-ma-v1.md](ma-lambda-ma-v1.md) §6.2.
+and repair algorithms are in [lambda-ma-v1.md](lambda-ma-v1.md) §6.2.
 
 ### 3.5 Notes and invariants
 
@@ -350,7 +350,7 @@ In addition to the base node surface (§3), all movable objects MUST answer:
 
 Movable objects SHOULD also answer the read-only presentation queries `:look`
 and `:about` (§4.3.4). Ownership and handshake algorithms are in
-[ma-lambda-ma-v1.md](ma-lambda-ma-v1.md) §6; the shapes of their commands are
+[lambda-ma-v1.md](lambda-ma-v1.md) §6; the shapes of their commands are
 here.
 
 ### 4.3 Command details
@@ -382,7 +382,7 @@ Reply      [:ok, <parent-did-or-url>]  or  [:ok, "(none)"]
 
 Request    [":set-parent", <target-did-url>]  or  [":set-parent", <target-did-url>, <ctx>]
 Request    :hold
-Gate       current parent, owner, orphan-owner recovery, or unowned (see [ma-lambda-ma-v1.md](ma-lambda-ma-v1.md) §6)
+Gate       current parent, owner, orphan-owner recovery, or unowned (see [lambda-ma-v1.md](lambda-ma-v1.md) §6)
 Reply      :ok  or  [:error, reason]
 ```
 
@@ -412,7 +412,7 @@ An event ctx carries `action`, `id`, `requestor`, `item`, `container`, and
 `status` (`"ok"` or `"failed"`), with a `reason` on failure. Root only validates
 and relays; the container decides admission and the item drives the ordinary
 parentage handshake. The full put/take algorithms are in
-[ma-lambda-ma-v1.md](ma-lambda-ma-v1.md) §6.3.
+[lambda-ma-v1.md](lambda-ma-v1.md) §6.3.
 
 #### 4.3.4 Presentation queries
 
@@ -579,7 +579,7 @@ Reply      :ok  or  [:error, reason]
 
 With no direction the agent picks an available exit from its cached room ctx.
 The movement and commit-verification algorithm is in
-[ma-lambda-ma-v1.md](ma-lambda-ma-v1.md) §3 and §4.2.
+[lambda-ma-v1.md](lambda-ma-v1.md) §3 and §4.2.
 
 ```text
 Request    :exits?
@@ -665,7 +665,7 @@ Reply      :ok when accepted for routing; [:error, reason] on refusal
 
 The statement shapes are in §13. The asynchronous approval, destination
 `:enter`, commit verification, source `:leave`, traveller `:child` relay, and
-narration algorithm are in [ma-lambda-ma-v1.md](ma-lambda-ma-v1.md) §4.2. A
+narration algorithm are in [lambda-ma-v1.md](lambda-ma-v1.md) §4.2. A
 passage MUST NOT block its message loop waiting for a commit.
 
 #### 8.4.2 Endpoint management
@@ -702,7 +702,7 @@ Reply      :ok  or  [:error, reason]
 
 There is no owner unlock bypass; the owner or endpoint room presents the secret
 like any caller. The narration slots and their use in traversal are specified
-in [ma-lambda-ma-v1.md](ma-lambda-ma-v1.md) §4.5.
+in [lambda-ma-v1.md](lambda-ma-v1.md) §4.5.
 
 #### 8.4.4 Traversal recovery
 
@@ -718,7 +718,7 @@ Reply      [:ok, <recovery-record>]  or  [:error, reason]
 ```
 
 The recovery record shape is in §13.9; the `:resume` and `:traversal?` algorithms
-are in [ma-lambda-ma-v1.md](ma-lambda-ma-v1.md) §4.8. The record is an in-memory
+are in [lambda-ma-v1.md](lambda-ma-v1.md) §4.8. The record is an in-memory
 delivery aid, never authority, and is lost on restart.
 
 #### 8.4.5 `:fill`
@@ -732,7 +732,7 @@ Reply      :ok  or  [:error, reason]
 
 Fill is one-shot and best-effort; there is no acknowledgement or retry. The
 statement shapes are in §13.8 and the algorithm is in
-[ma-lambda-ma-v1.md](ma-lambda-ma-v1.md) §4.7.
+[lambda-ma-v1.md](lambda-ma-v1.md) §4.7.
 
 ### 8.5 Notes and invariants
 
@@ -791,7 +791,7 @@ A room extends `/ma/node/0.0.1` (§3) and MUST answer its base node verbs, plus:
 
 A room MAY also answer `:remove <did>`, `:thing <name> [did]`, `:dids?`,
 `:did? <name>`, and `:help`. Building, admission, traversal, parentage, and
-ownership algorithms are specified in [ma-lambda-ma-v1.md](ma-lambda-ma-v1.md);
+ownership algorithms are specified in [lambda-ma-v1.md](lambda-ma-v1.md);
 the shapes of their messages and records are in this section.
 
 ### 9.3 Room ctx
@@ -864,7 +864,7 @@ Error      [:error, { traverseId, reason }]
 ```
 
 The verification, admission, and commit algorithms are specified in
-[ma-lambda-ma-v1.md](ma-lambda-ma-v1.md) §3.4 and §3.5.
+[lambda-ma-v1.md](lambda-ma-v1.md) §3.4 and §3.5.
 
 #### 9.4.2 `:leave`
 
@@ -887,7 +887,7 @@ Reply      :ok  or  [:error, reason]
 ```
 
 Each form is idempotent where applicable; the traversal and departure
-algorithms are in [ma-lambda-ma-v1.md](ma-lambda-ma-v1.md) §3.7 and §4.2.
+algorithms are in [lambda-ma-v1.md](lambda-ma-v1.md) §3.7 and §4.2.
 
 #### 9.4.3 `:dig`
 
@@ -906,7 +906,7 @@ Reply      :ok  or  [:error, reason]
 
 `to`, `back`, and `with` are hard separators. The second form rebinds a local
 exit name to an existing passage and notifies it with `:endpoint <self>`. The
-building algorithm is in [ma-lambda-ma-v1.md](ma-lambda-ma-v1.md) §4.7.
+building algorithm is in [lambda-ma-v1.md](lambda-ma-v1.md) §4.7.
 
 #### 9.4.4 `:exit`
 
@@ -918,7 +918,7 @@ Reply      :ok  or  [:error, reason]
 
 A successful registration notifies the passage with `:endpoint <self>`. A bare
 unauthenticated `:exit` MUST be refused; see
-[ma-lambda-ma-v1.md](ma-lambda-ma-v1.md) §4.7.
+[lambda-ma-v1.md](lambda-ma-v1.md) §4.7.
 
 #### 9.4.5 `:fill`
 
@@ -934,7 +934,7 @@ Reply      :ok  or  [:error, reason]
 
 The local form removes the room's local exit and sends a signed `fill-request`
 to the passage. The broadcast form removes every local name for that passage.
-The building algorithm is in [ma-lambda-ma-v1.md](ma-lambda-ma-v1.md) §4.7;
+The building algorithm is in [lambda-ma-v1.md](lambda-ma-v1.md) §4.7;
 statement shapes are in §13.8.
 
 #### 9.4.6 `:forge`
@@ -956,7 +956,7 @@ Error      [:error, reason] when the caller is absent, the ctx is invalid, or
 `forge-ctx` MUST NOT contain an `owner` field or caller-supplied initialisation
 code or text. The new entity is owned by `msg.from` and proposes its parent
 from `msg.from`; its initial `here` is this room. Creation and ownership
-algorithms are in [ma-lambda-ma-v1.md](ma-lambda-ma-v1.md) §7.
+algorithms are in [lambda-ma-v1.md](lambda-ma-v1.md) §7.
 
 #### 9.4.7 `:look`
 
@@ -1045,7 +1045,7 @@ Reply      :ok  or  [:error, reason]
 
 Narration is broadcast as `[:event, :narrate, <text>]`; `:narrate-to` delivers
 the text to one child. Passage narration excludes the traveller where
-applicable. See [ma-lambda-ma-v1.md](ma-lambda-ma-v1.md) §4.5.
+applicable. See [lambda-ma-v1.md](lambda-ma-v1.md) §4.5.
 
 ### 9.5 Notes and invariants
 
@@ -1273,7 +1273,7 @@ Without a configured prefix, `:mint` refuses. An item's `:recycle` removes it
 and sends the old parent a departure ctx (`parent: ""`). On `:shutdown`, the host
 announces a departure ctx for every committed item; on `:start`, it clears
 interrupted move targets and re-announces each item to its committed parent.
-The item's live placement algorithm is in [ma-lambda-ma-v1.md](ma-lambda-ma-v1.md)
+The item's live placement algorithm is in [lambda-ma-v1.md](lambda-ma-v1.md)
 §6.
 
 ### 11.5 Notes and invariants
@@ -1294,8 +1294,8 @@ The item's live placement algorithm is in [ma-lambda-ma-v1.md](ma-lambda-ma-v1.m
 ### 12.1 Root
 
 Root is the runtime trust anchor and service directory, not a place. It is the
-reserved `#root` actor defined in [ma-standard-actors-v1.md](ma-standard-actors-v1.md)
-and [ma-lambda-ma-v1.md](ma-lambda-ma-v1.md) §3.6. A client with no room address
+reserved `#root` actor defined in [standard-actors-v1.md](standard-actors-v1.md)
+and [lambda-ma-v1.md](lambda-ma-v1.md) §3.6. A client with no room address
 sends `:enter` to root; root answers `[:entrance, <room>]` or `[:deny, reason]`
 and never admits anyone itself. In lambda-ma the entry room is root's optional
 `start` prop, a full room DID-URL set by the ordinary inherited
@@ -1303,7 +1303,7 @@ and never admits anyone itself. In lambda-ma the entry room is root's optional
 gate and no root-specific write-time validation; an invalid or absent value is
 treated as unset. Root has no built-in default for `start`.
 
-Root's verb surface is defined in [ma-standard-actors-v1.md](ma-standard-actors-v1.md) §2:
+Root's verb surface is defined in [standard-actors-v1.md](standard-actors-v1.md) §2:
 `:ctx?`, `:enter <entry-ctx>`, `:register`, `:orphan <actor> from <parent>`,
 `:orphans?`, `:put-request <ctx>`, and `:take-request <ctx>`. Root adopts
 orphaned movable actors and relays item transfers. Root is pull-only: it does
@@ -1311,7 +1311,7 @@ not push runtime-ctx or `start` prop updates. `:register` sends the current ctx
 once, and actors fetch it with `:ctx?`.
 
 The runtime ctx is the root-published map defined in
-[ma-runtime-v1.md](ma-runtime-v1.md) §3.4. The lambda-ma profile adds:
+[runtime-v1.md](runtime-v1.md) §3.4. The lambda-ma profile adds:
 
 | Key | Type | Required | Meaning |
 | --- | --- | --- | --- |
@@ -1325,8 +1325,8 @@ in the runtime ctx. `entrance` is required in the lambda-ma profile; root replie
 ### 12.2 Scheduler
 
 The scheduler is the built-in `#scheduler` runtime actor defined in
-[ma-standard-actors-v1.md](ma-standard-actors-v1.md) and
-[ma-lambda-ma-schedules-v1.md](ma-lambda-ma-schedules-v1.md). It dispatches
+[standard-actors-v1.md](standard-actors-v1.md) and
+[lambda-ma-schedules-v1.md](lambda-ma-schedules-v1.md). It dispatches
 named timed messages back to the fragment that registered them. In lambda-ma it
 drives agent `:wander`, timed roll-call end, and any actor's own scheduled
 verbs. It has no ownership, room placement, or children.
@@ -1370,7 +1370,7 @@ Reply      [:ok, <user-ctx>]  or  [:error, reason]
 The placement record is the child ctx shape in §3.3/§9.3.1, keyed by subject.
 The `user-ctx` shape is in §13.4. A passage MUST NOT block its queue waiting for
 `:traverse-ctx`; the lookup, verification, and failure-closed algorithms are in
-[ma-lambda-ma-v1.md](ma-lambda-ma-v1.md) §5.2.
+[lambda-ma-v1.md](lambda-ma-v1.md) §5.2.
 
 House MAY also accept signed traversal approvals, destination commits, and
 child evidence for an informative audit trail when a runtime defines such a

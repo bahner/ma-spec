@@ -227,5 +227,5 @@ arrives on `/ma/crud/0.0.1`, the runtime MUST reject it and reply with
 - [ma-messaging-format-v1.md](../core/ma-messaging-format-v1.md)
 - [ma-ipfs-service-v1.md](../core/ma-ipfs-service-v1.md)
 - [ma-acl-v1.md](../core/ma-acl-v1.md)
-- [ma-runtime-v1.md](ma-runtime-v1.md)
+- [runtime-v1.md](runtime-v1.md)
 - [CBOR (RFC 8949)](https://www.rfc-editor.org/rfc/rfc8949)

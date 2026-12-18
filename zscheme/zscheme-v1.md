@@ -32,7 +32,7 @@ Companion documents:
   and term format
 - [ma-messaging-format-v1.md](../core/ma-messaging-format-v1.md) — message
   envelope
-- [ma-crud-service-v1.md](../runtime/ma-crud-service-v1.md) — local/remote
+- [crud-service-v1.md](../runtime/crud-service-v1.md) — local/remote
   path grammar
 
 Design goals:
@@ -891,7 +891,7 @@ must be synchronous.
 - [RFC2119] Bradner, S., "Key words for use in RFCs to Indicate Requirement
   Levels", BCP 14, RFC 2119, March 1997.
 - [MA-MSG] [ma-messaging-format-v1.md](../core/ma-messaging-format-v1.md)
-- [MA-CRUD] [ma-crud-service-v1.md](../runtime/ma-crud-service-v1.md)
+- [MA-CRUD] [crud-service-v1.md](../runtime/crud-service-v1.md)
 
 ### 16.2 Informative references
 

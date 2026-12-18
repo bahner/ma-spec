@@ -19,10 +19,10 @@ manifest tree.
 This document is the normative specification for conforming 間 runtime
 implementations. Companion documents:
 
-- [ma-runtime-guide-v1.md](ma-runtime-guide-v1.md) — prose guide for
+- [runtime-guide-v1.md](runtime-guide-v1.md) — prose guide for
   operators and developers
-- [ma-lambda-ma-schedules-v1.md](ma-lambda-ma-schedules-v1.md) — schedule registration via `#scheduler`
-- [ma-standard-actors-v1.md](ma-standard-actors-v1.md) — standard actor interfaces (`#root`, `#scheduler`)
+- [lambda-ma-schedules-v1.md](lambda-ma-schedules-v1.md) — schedule registration via `#scheduler`
+- [standard-actors-v1.md](standard-actors-v1.md) — standard actor interfaces (`#root`, `#scheduler`)
 
 ---
 
@@ -56,7 +56,7 @@ implementation. It covers:
 - the structure and semantics of the **runtime manifest** (IPLD DAG-CBOR);
 - the three **transport services** an implementation MAY register;
 - the **`/ma/crud/0.0.1` service** for structured CRUD operations (see
-  [ma-crud-service-v1.md](ma-crud-service-v1.md));
+  [crud-service-v1.md](crud-service-v1.md));
 - the **runtime ctx** published by the root actor (§3.4);
 - the **entity plugin ABI** and kind system;
 - the **ACL and capabilities model** for access control;
@@ -547,7 +547,7 @@ It is owner-gated and is a runtime hook, not a root world verb.
 
 Structured CRUD operations (get/set/delete of entities, kinds, config, and
 ACLs) are provided **exclusively** by the `/ma/crud/0.0.1` service — see
-[ma-crud-service-v1.md](ma-crud-service-v1.md) for the normative protocol
+[crud-service-v1.md](crud-service-v1.md) for the normative protocol
 definition (`/`-separated path grammar, GET/SET/DELETE semantics,
 `/ipfs/`/`/ipns/` value references, and reply conventions).
 CRUD error-code conventions, including the `not-found` / `*-not-found`
@@ -687,7 +687,7 @@ The `kinds` registry maps full protocol ID strings to IPLD links to
 passed through as-is when building a `/ma/crud/0.0.1` path — e.g. the
 protocol `/ma/stateless/python/0.0.1` is reachable at
 `/kinds/ma/stateless/python/0.0.1`. See
-[ma-crud-service-v1.md](ma-crud-service-v1.md) for GET/SET/DELETE semantics.
+[crud-service-v1.md](crud-service-v1.md) for GET/SET/DELETE semantics.
 There is no separate kinds grammar on the actor channel; §8 applies.
 
 ### 10.2 KindNode structure
@@ -762,7 +762,7 @@ do for a particular signal simply no-ops on it.
 `behaviour` (above) is additionally meaningful only for kinds whose shared
 binary interprets source text; in which case `host_functions` additionally
 requires `ma_ipfs_include` if the language supports library composition
-(ma-scheme does — see ma-lambda-ma-scheme-v1.md §11.1) — see §13.2.2.
+(ma-scheme does — see lambda-ma-scheme-v1.md §11.1) — see §13.2.2.
 
 ---
 
@@ -770,7 +770,7 @@ requires `ma_ipfs_include` if the language supports library composition
 
 Runtime configuration is read and written via the `/ma/crud/0.0.1` service
 under the `/config` namespace (e.g. `/config/i18n`) — see
-[ma-crud-service-v1.md](ma-crud-service-v1.md) for GET/SET/DELETE semantics.
+[crud-service-v1.md](crud-service-v1.md) for GET/SET/DELETE semantics.
 There is no separate config grammar on the actor channel; §8 applies.
 
 Some configuration keys are protected (never exposed or writable via CRUD,
@@ -1160,7 +1160,7 @@ the three signals a well-behaved plugin handles with its own fixed
 internal logic (decode state bytes; parse+evaluate behaviour text;
 evaluate the creation payload) regardless of what, if anything, the
 entity's own loaded script defines — see
-[ma-lambda-ma-scheme-v1.md §3](ma-lambda-ma-scheme-v1.md#3-lifecycle) for how the reference
+[lambda-ma-scheme-v1.md §3](lambda-ma-scheme-v1.md#3-lifecycle--on-message-on-signal) for how the reference
 ma-scheme host does this. `:start` and `:shutdown` are the two genuinely
 script-definable hooks. The runtime itself calls the *same* `on_signal`
 export for all five, in all cases — it has no visibility into, and no
@@ -1193,7 +1193,7 @@ the entity's first ever load. This payload is:
   has nothing to do with behaviour source (§13.2.2) — for kinds that
   declare `behaviour` (§10.2), this payload is used purely to seed initial
   *state* (e.g. `(set-prop! "owner" "did:ma:me")` for an ma-scheme kind —
-  see [ma-lambda-ma-scheme-v1.md §3.3](ma-lambda-ma-scheme-v1.md#33-the-init-signal--host-mechanical-genesis-only)).
+  see [lambda-ma-scheme-v1.md §3.3](lambda-ma-scheme-v1.md#33-the-init-signal--host-mechanical-genesis-only)).
   This is deliberately the **most specific** of three tiers of reuse: the
   kind (`KindNode.cid`) is the most generic (a compiled binary usable for
   any purpose), the behaviour (§13.2.2) is a reusable template an author
@@ -1227,7 +1227,7 @@ not fetching or parsing on the dialect's behalf: each layer is expanded into the
 same scripting environment, so kind-level `extends`/`behaviour` share one
 namespace. Multi-piece library composition within ma-scheme (a shared library
 plus an entity-specific script) remains the dialect's own `ma-include-ipfs`
-primitive ([ma-lambda-ma-scheme-v1.md §11.1](ma-lambda-ma-scheme-v1.md#111-ma-include-ipfs--top-level-only-library-composition)),
+primitive ([lambda-ma-scheme-v1.md §11.1](lambda-ma-scheme-v1.md#111-ma-include-ipfs--top-level-only-library-composition)),
 not something this runtime layer resolves on the dialect's behalf. (An earlier
 draft of this specification had the runtime itself scan fetched content for
 `#/ipfs/<cid>`/`#/ipns/<key>` directive lines and recursively splice them before
@@ -1241,14 +1241,14 @@ This composes cleanly with the three-tier reuse model (§13.2.1): the
 writes once — using `ma-include-ipfs` internally to pull in any shared
 library it needs — and applies to every entity created from it, and the
 **`:init` creation payload** (§13.2.1) is evaluated once, at genesis, to
-specialise one particular instance — see [ma-lambda-ma-scheme-v1.md §3.3](ma-lambda-ma-scheme-v1.md#33-the-init-signal--host-mechanical-genesis-only).
+specialise one particular instance — see [lambda-ma-scheme-v1.md §3.3](lambda-ma-scheme-v1.md#33-the-init-signal--host-mechanical-genesis-only).
 
 **Host functions** (declared in `KindNode.host_functions`, §10.2, only by
 kinds that declare `behaviour`):
 
 | Function | Signature | Description |
 |----------|-----------|--------------|
-| `ma_ipfs_include` | `(Bytes) → Bytes` | Fetches the content at a reference (`/ipfs/<cid>`: plain content-addressed fetch; `/ipns/<key>`: resolve then fetch), returning it as UTF-8 text. A single, flat fetch — no recursion, no directive scanning, no notion of ma-scheme syntax at all. This is a dumb "give me the bytes at this reference" primitive; the recursive expansion algorithm (depth limit, cycle guard, splicing into the current environment) is entirely the guest's own responsibility, implementing [ma-lambda-ma-scheme-v1.md §11.1](ma-lambda-ma-scheme-v1.md#111-ma-include-ipfs--top-level-only-library-composition) by calling this host function once per reference it encounters |
+| `ma_ipfs_include` | `(Bytes) → Bytes` | Fetches the content at a reference (`/ipfs/<cid>`: plain content-addressed fetch; `/ipns/<key>`: resolve then fetch), returning it as UTF-8 text. A single, flat fetch — no recursion, no directive scanning, no notion of ma-scheme syntax at all. This is a dumb "give me the bytes at this reference" primitive; the recursive expansion algorithm (depth limit, cycle guard, splicing into the current environment) is entirely the guest's own responsibility, implementing [lambda-ma-scheme-v1.md §11.1](lambda-ma-scheme-v1.md#111-ma-include-ipfs--top-level-only-library-composition) by calling this host function once per reference it encounters |
 
 There is no host function that lets a script read back its own
 `EntityNode.behaviour` content or change its own or any other entity's
@@ -1258,11 +1258,11 @@ queued-mutation-and-republish mechanism mirroring `ma_create_entity`/
 `ma_delete_entity` (§13.4). All three, and the republish machinery behind
 them, have been removed: an entity's behaviour reference is immutable from
 within ma-scheme for its entire lifetime (see
-[ma-lambda-ma-scheme-v1.md §11](ma-lambda-ma-scheme-v1.md#11-behaviour-composition)) — it only
+[lambda-ma-scheme-v1.md §11](lambda-ma-scheme-v1.md#11-behaviour-composition)) — it only
 ever changes via ordinary external CRUD followed by a reload. A script
 that needs its own behaviour reference (not its fetched content) reads it
 from config instead — see `"behaviour"` in
-[ma-lambda-ma-scheme-v1.md §9.1](ma-lambda-ma-scheme-v1.md#91-config--ma-get-config-key-read-only).
+[lambda-ma-scheme-v1.md §9.1](lambda-ma-scheme-v1.md#91-config--ma-get-config-key-read-only).
 
 ### 13.3 `CastInput` encoding
 
@@ -1289,7 +1289,7 @@ this entity) and related runtime-assigned values (`id`, `kind`, `cid`,
 `behaviour`, `runtime`, `iroh_node_id`, `started_at`, `parent`) are
 delivered via the Extism plugin's own config map (read with
 `ma-get-config-key`, see
-[ma-lambda-ma-scheme-v1.md §9.1](ma-lambda-ma-scheme-v1.md#91-config)), set once at load time —
+[lambda-ma-scheme-v1.md §9.1](lambda-ma-scheme-v1.md#91-config--ma-get-config-key-read-only)), set once at load time —
 not re-sent with every `CastInput`. `behaviour` (present only for kinds
 that declare `KindNode.behaviour`) is `EntityNode.behaviour`'s reference
 string, a snapshot taken at load time — not the fetched/expanded text, and
@@ -1383,7 +1383,7 @@ Return value: ignored.
 #### `ma_ipfs_include`
 
 Available only to scriptable shared-binary kinds whose language supports
-library composition (ma-scheme does, via `ma-include-ipfs`, ma-lambda-ma-scheme-v1.md
+library composition (ma-scheme does, via `ma-include-ipfs`, lambda-ma-scheme-v1.md
 §11.1).
 
 ```
@@ -1397,7 +1397,7 @@ in this specification — an earlier draft had all three, including a
 queued-mutation-and-republish mechanism mirroring `ma_create_entity`/
 `ma_delete_entity` below. They have been removed entirely: an entity's
 behaviour reference is immutable from within ma-scheme (see
-[ma-lambda-ma-scheme-v1.md §11](ma-lambda-ma-scheme-v1.md#11-behaviour-composition)) — a
+[lambda-ma-scheme-v1.md §11](lambda-ma-scheme-v1.md#11-behaviour-composition)) — a
 script that needs its own reference reads it from config instead (`"self"`
 style key, §13.3).
 
@@ -1447,7 +1447,7 @@ The plugin is compiled to Wasm using the language-specific Extism toolchain
 3. **Create a KindNode.** Author a YAML file and publish it to IPFS via
    `ipfs dag put --store-codec dag-cbor --input-codec dag-json`.
 4. **Register the kind.** SET `/kinds/<protocol>` to `/ipfs/<kind-cid>` via
-   `/ma/crud/0.0.1` (see [ma-crud-service-v1.md](ma-crud-service-v1.md)).
+   `/ma/crud/0.0.1` (see [crud-service-v1.md](crud-service-v1.md)).
 5. **Create an EntityNode.** Author a YAML file referencing the kind (the
    Wasm binary itself is referenced once, on the `KindNode`, not repeated
    per entity — §10.2, §13.1); publish to IPFS as DAG-CBOR.
@@ -1543,7 +1543,7 @@ extensions. Operators SHOULD avoid the following as entity names:
 
 The following entity fragment names are reserved for standard runtime actors
 and MUST NOT be used for user-defined entities. Their wire interfaces are
-specified in [ma-standard-actors-v1.md](ma-standard-actors-v1.md).
+specified in [standard-actors-v1.md](standard-actors-v1.md).
 
 | Fragment | Actor |
 |----------|-------|

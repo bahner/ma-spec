@@ -28,16 +28,16 @@ Schedules are registered **dynamically at runtime** by sending a message to
 the `#scheduler` system actor. There is no static schedule declaration in
 `EntityNode`. A plugin that needs a schedule typically registers it from its
 lifecycle `:start` hook (§6 below; fired on every load, per
-[ma-runtime-v1.md §13.2](ma-runtime-v1.md#132-plugin-abi)) on every startup.
+[runtime-v1.md §13.2](runtime-v1.md#132-plugin-abi)) on every startup.
 That lifecycle hook is only the registration point: the timer-fired
 invocation itself is sent later by `#scheduler` as an ordinary message to the
 registering entity.
 
 Companion documents:
 
-- [ma-runtime-v1.md](ma-runtime-v1.md) — runtime specification (§14 Entities)
+- [runtime-v1.md](runtime-v1.md) — runtime specification (§14 Entities)
 - [ma-messaging-format-v1.md](../core/ma-messaging-format-v1.md) — message-type definitions
-- [ma-standard-actors-v1.md](ma-standard-actors-v1.md) — `#scheduler` wire
+- [standard-actors-v1.md](standard-actors-v1.md) — `#scheduler` wire
   interface reference
 
 ---

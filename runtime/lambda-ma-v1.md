@@ -33,12 +33,12 @@ verified traversal chain.
 This profile standardises direct DID room entry, COSE-signed passage traversal,
 focused routing, DID presence, actor ctx publication, and parent/child actor
 exchange. It uses the runtime ctx defined in
-[ma-runtime-v1.md](ma-runtime-v1.md) §3.4, and is a world-layer profile over the
+[runtime-v1.md](runtime-v1.md) §3.4, and is a world-layer profile over the
 ma inbox service. It is not required for base runtime conformance.
 
 The entity roles, per-kind verbs and command surfaces, and record and ctx field
 shapes are defined in
-[ma-lambda-ma-kinds-v1.md](ma-lambda-ma-kinds-v1.md).
+[lambda-ma-kinds-v1.md](lambda-ma-kinds-v1.md).
 
 Actor references crossing a client, runtime, or actor boundary MUST be complete
 DIDs or DID-URLs. `root` and `scheduler` are protocol fragment names: their full
@@ -53,7 +53,7 @@ configured with house uses it (3.3).
 ## 2. Runtime
 
 The world profile extends the runtime surface defined in
-[ma-runtime-v1.md](ma-runtime-v1.md) with the `entrance` runtime-ctx key derived
+[runtime-v1.md](runtime-v1.md) with the `entrance` runtime-ctx key derived
 from root's `start` prop (3.6) and the optional `house` service.
 
 ### 2.1 House (optional)
@@ -149,7 +149,7 @@ source room is not told to remove anyone.
 A traversal intent is a flat CBOR map signed by the traveller as a
 `COSE_Sign1`. It records consent to one movement and makes no presence claim.
 It is not a child ctx. Its field shape, required fields, and forbidden fields
-are defined in [ma-lambda-ma-kinds-v1.md](ma-lambda-ma-kinds-v1.md) §13.2.
+are defined in [lambda-ma-kinds-v1.md](lambda-ma-kinds-v1.md) §13.2.
 
 Example:
 
@@ -399,7 +399,7 @@ On acceptance the room MUST:
 
 1. Write or refresh the child ctx with its own `parent` DID-URL, the
    traveller's `actor`/`did`, a monotone `rev`, and only the presentation
-   fields defined in [ma-lambda-ma-kinds-v1.md](ma-lambda-ma-kinds-v1.md) §3.3.
+   fields defined in [lambda-ma-kinds-v1.md](lambda-ma-kinds-v1.md) §3.3.
    The room stamps structural fields.
 2. Merge presentation data in this order: the verified user ctx's `attributes`
    and `child` presentation fields (house-enabled), the source attestation's
@@ -463,7 +463,7 @@ On a direct commit the room:
 4. broadcasts one arrival event unless the child is hidden.
 
 A bare DID gets the synthesised `h00man` presence ctx defined in
-[ma-lambda-ma-kinds-v1.md](ma-lambda-ma-kinds-v1.md) §9.3.1. An
+[lambda-ma-kinds-v1.md](lambda-ma-kinds-v1.md) §9.3.1. An
 actor ctx keeps its `kind` and presentation; the room stamps `parent` and
 `rev`. A repeated direct entry is idempotent and MUST NOT broadcast a second
 `:arrive`.
@@ -490,7 +490,7 @@ Root has no built-in default `start` room. A world bootstrap, template, or the
 owner sets the prop when a default entry room is wanted.
 
 Root's `:ctx?` publishes the runtime ctx defined in
-[ma-runtime-v1.md](ma-runtime-v1.md) §3.4. In the lambda-ma profile, `entrance`
+[runtime-v1.md](runtime-v1.md) §3.4. In the lambda-ma profile, `entrance`
 is derived from root's `start` prop and is the full room DID-URL of the entry
 room. If an applicable required runtime-ctx value, including `entrance`, is
 missing or not a full DID-URL, root replies `[:error, reason]`. `entrance` is a
@@ -935,7 +935,7 @@ A room that is leaving a shared passage without destroying it uses
 passage continues.
 
 A `fill` also sends a COSE-signed fill-request to the passage (shape:
-[ma-lambda-ma-kinds-v1.md](ma-lambda-ma-kinds-v1.md) §13.8). The passage
+[lambda-ma-kinds-v1.md](lambda-ma-kinds-v1.md) §13.8). The passage
 accepts it only from its owner or one of the initial endpoint rooms. It verifies
 that `msg.from` is its owner or one of the initial endpoint rooms, that the
 request is signed by `msg.from`, that the requesting room is a known endpoint,
@@ -986,7 +986,7 @@ delivery aid, not authority: the signed intent, proof, approval, redirect, and
 commit remain the authority for everything they state.
 
 The record shape is defined in
-[ma-lambda-ma-kinds-v1.md](ma-lambda-ma-kinds-v1.md) §13.9.
+[lambda-ma-kinds-v1.md](lambda-ma-kinds-v1.md) §13.9.
 
 The passage creates or updates the record as the traversal progresses: the
 intent and proof on the request, the approval when it selects a destination,
@@ -1134,7 +1134,7 @@ future. It MUST look up its own latest stored placement for `intent.did` and
 MUST NOT trust a `source` value in the intent. It signs:
 
 The `user-ctx` shape is defined in
-[ma-lambda-ma-kinds-v1.md](ma-lambda-ma-kinds-v1.md) §13.4.
+[lambda-ma-kinds-v1.md](lambda-ma-kinds-v1.md) §13.4.
 
 `location` and `child` MUST come from house's stored placement, not from the
 caller. `attributes` MUST be the user's stored attribute map, returned in full
@@ -1219,7 +1219,7 @@ is not a separate wire form; the pushed `ctx` MUST still satisfy the base
 identity rules (`actor` names the child, `parent` names the sender). A parent's own
 richer self-description (e.g. a room's current occupants) MAY travel as an
 additional field on that same `ctx`, nested under the key `parent-ctx` as
-defined in [ma-lambda-ma-kinds-v1.md](ma-lambda-ma-kinds-v1.md) §3.4.2, so it
+defined in [lambda-ma-kinds-v1.md](lambda-ma-kinds-v1.md) §3.4.2, so it
 cannot collide with the child's own
 name/nick/description fields. A child
 SHOULD cache the most recent `parent-ctx` it accepts so it can introspect its
@@ -1295,7 +1295,7 @@ Both are convention verbs outside the normative handshake, like
 The field shapes for the child ctx, bare-DID presence, room ctx, nested
 `parent-ctx`, `exits`, presentation entries, traversal statements, and recovery
 records are defined in
-[ma-lambda-ma-kinds-v1.md](ma-lambda-ma-kinds-v1.md) §3.3, §3.4.2, §9.3,
+[lambda-ma-kinds-v1.md](lambda-ma-kinds-v1.md) §3.3, §3.4.2, §9.3,
 §9.3.1, §9.4.8, and §13. This section specifies the parentage algorithms that
 use them.
 
@@ -1356,7 +1356,7 @@ to be present in its `children`; a forge from an absent caller is refused with
 `[:error, reason]`.
 
 The `forge-ctx` shape and its required fields are defined in
-[ma-lambda-ma-kinds-v1.md](ma-lambda-ma-kinds-v1.md) §9.4.6. The new entity's
+[lambda-ma-kinds-v1.md](lambda-ma-kinds-v1.md) §9.4.6. The new entity's
 owner and `parent` are the bare DID or actor DID-URL in `msg.from`: a forged
 entity is born into the forger's hand, never into the room's `children`. Its
 initial `here` is the room.
@@ -1450,7 +1450,7 @@ policy. Implementations MUST protect `:exit` registration as specified in 4.7.
 ## 9. Replies and World Events
 
 The payload shapes for technical replies and world events are defined in
-[ma-lambda-ma-kinds-v1.md](ma-lambda-ma-kinds-v1.md) §14. Lambda-ma has two
+[lambda-ma-kinds-v1.md](lambda-ma-kinds-v1.md) §14. Lambda-ma has two
 separate message layers.
 
 The technical layer uses actor replies and direct technical messages. Queries,

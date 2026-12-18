@@ -20,14 +20,14 @@ to the basic message vocabulary.
 
 | Document | Defines |
 | --- | --- |
-| [ma-runtime-v1.md](ma-runtime-v1.md) | The normative runtime spec: manifest (IPLD DAG-CBOR), entity/kind plugin model, services, fragment routing, config, reserved names. |
-| [ma-runtime-guide-v1.md](ma-runtime-guide-v1.md) | Prose companion for operators and plugin developers. Start here. |
-| [ma-crud-service-v1.md](ma-crud-service-v1.md) | `/ma/crud/0.0.1` — slash-path grammar (`/entities`, `/kinds`, `/config`, `/acl`) for managing a runtime remotely. |
-| [ma-standard-actors-v1.md](ma-standard-actors-v1.md) | The built-in actors: `#root` (world and trust root), `#scheduler`. |
-| [ma-lambda-ma-kinds-v1.md](ma-lambda-ma-kinds-v1.md) | Lambda-ma kinds: base node, thing, container, agent, passage, room, trigger, faucet extension, per-kind verbs and command shapes, ctx and record shapes, and service actor interfaces. |
-| [ma-lambda-ma-schedules-v1.md](ma-lambda-ma-schedules-v1.md) | Schedule registration: cron, interval, at, in, random. |
-| [ma-lambda-ma-scheme-v1.md](ma-lambda-ma-scheme-v1.md) | ma-scheme — the minimal, sandboxed scripting dialect that runs *inside* entity plugins, letting non-developers define entity behaviour without writing/compiling Wasm. Not to be confused with zscheme (client-side, see [zscheme-v1.md](../zscheme/zscheme-v1.md)). |
-| [ma-lambda-ma-v1.md](ma-lambda-ma-v1.md) | Optional lambda-ma world profile: entry, root-published runtime ctx, house registry, room presence, node parent authority, retries, inventory, and movement. Not required for base runtime conformance. |
+| [runtime-v1.md](runtime-v1.md) | The normative runtime spec: manifest (IPLD DAG-CBOR), entity/kind plugin model, services, fragment routing, config, reserved names. |
+| [runtime-guide-v1.md](runtime-guide-v1.md) | Prose companion for operators and plugin developers. Start here. |
+| [crud-service-v1.md](crud-service-v1.md) | `/ma/crud/0.0.1` — slash-path grammar (`/entities`, `/kinds`, `/config`, `/acl`) for managing a runtime remotely. |
+| [standard-actors-v1.md](standard-actors-v1.md) | The built-in actors: `#root` (world and trust root), `#scheduler`. |
+| [lambda-ma-kinds-v1.md](lambda-ma-kinds-v1.md) | Lambda-ma kinds: base node, thing, container, agent, passage, room, trigger, faucet extension, per-kind verbs and command shapes, ctx and record shapes, and service actor interfaces. |
+| [lambda-ma-schedules-v1.md](lambda-ma-schedules-v1.md) | Schedule registration: cron, interval, at, in, random. |
+| [lambda-ma-scheme-v1.md](lambda-ma-scheme-v1.md) | ma-scheme — the minimal, sandboxed scripting dialect that runs *inside* entity plugins, letting non-developers define entity behaviour without writing/compiling Wasm. Not to be confused with zscheme (client-side, see [zscheme-v1.md](../zscheme/zscheme-v1.md)). |
+| [lambda-ma-v1.md](lambda-ma-v1.md) | Optional lambda-ma world profile: entry, root-published runtime ctx, house registry, room presence, node parent authority, retries, inventory, and movement. Not required for base runtime conformance. |
 
 ## Intended audience
 

@@ -62,7 +62,7 @@ document without services is valid but unreachable.
 - `/ma/crud/0.0.1` — structured runtime management. Exclusively accepts
   `application/vnd.ma.crud.request` (request) and `application/vnd.ma.crud.reply` (reply).
   Messages with any other message type MUST be rejected. See
-  [CRUD Service Protocol](../runtime/ma-crud-service-v1.md).
+  [CRUD Service Protocol](../runtime/crud-service-v1.md).
 
 These services MAY be advertised simultaneously.
 
@@ -129,7 +129,7 @@ Any single service satisfies requirement 2. An entity MAY advertise only
 ## 6. Runtime Field for `/ma/runtime/0.0.1`
 
 For the `/ma/runtime/0.0.1` protocol, the `runtime` field is an IPLD link
-to the runtime manifest root CID. See [ma-runtime-v1.md](../runtime/ma-runtime-v1.md)
+to the runtime manifest root CID. See [runtime-v1.md](../runtime/runtime-v1.md)
 for the normative runtime definition.
 
 Earlier IPNS-based string variants of the `runtime` field are superseded for
