@@ -53,13 +53,15 @@ configured with house uses it (3.3).
 ## 2. Runtime
 
 The world profile extends the runtime surface defined in
-[ma-runtime-v1.md](ma-runtime-v1.md) with the optional `house` service.
+[ma-runtime-v1.md](ma-runtime-v1.md) with the `entrance` runtime-ctx key derived
+from root's `start` prop (3.6) and the optional `house` service.
 
 ### 2.1 House (optional)
 
 The runtime ctx is extensible. A profile MAY add keys, and additional keys
 SHOULD be recognised by every entity with a use for them. The world profile adds
-`house`, normally the local `#house` service, when a house is deployed.
+`entrance` (3.6) and `house`, normally the local `#house` service, when a house
+is deployed.
 
 A house keeps authoritative placement for bare DIDs and actors. It also sets
 the attributes in the user ctx that an actor may not set for itself. That is how
@@ -476,18 +478,41 @@ disables it.
 
 ### 3.6 Root redirect
 
-Root never commits presence. It accepts an `:enter` carrying a ctx map and
+Root never commits presence. Its optional `start` prop holds the full DID-URL of
+the entry room, for example `did:ma:<runtime>#concourse`. The prop is set through
+the ordinary inherited `/ma/node/0.0.1` verb `:prop start <did-url>`. Ownership
+gating is the ordinary node rule: an owned node accepts `:prop` only from its
+owner, and an unowned node applies the existing open unowned-node rule. Root
+performs no special write-time validation of `start`; an invalid or absent value
+is simply treated as unset.
+
+Root has no built-in default `start` room. A world bootstrap, template, or the
+owner sets the prop when a default entry room is wanted.
+
+Root's `:ctx?` publishes the runtime ctx defined in
+[ma-runtime-v1.md](ma-runtime-v1.md) §3.4. In the lambda-ma profile, `entrance`
+is derived from root's `start` prop and is the full room DID-URL of the entry
+room. If an applicable required runtime-ctx value, including `entrance`, is
+missing or not a full DID-URL, root replies `[:error, reason]`. `entrance` is a
+lambda-ma profile key, not a generic runtime requirement.
+
+Root accepts an `:enter` carrying a ctx map, reads its `start` prop directly, and
 replies:
 
 ```text
 [:entrance, "did:ma:<runtime>#concourse"]
 ```
 
-Root replies `[:deny, reason]` when it refuses the entry, for example because
-the caller has no access or the runtime cannot name an entry target. Root MUST NOT reply
-`[:ok, …]`. A bare or non-map `:enter` is a usage error. The entry ctx is
-discovery data, not a traversal intent; root verifies no COSE and involves no
-passage.
+with the configured value when `start` is a full DID-URL, or `[:deny, reason]`
+otherwise, for example `root has no start room configured`. Root also replies
+`[:deny, reason]` when it otherwise refuses the entry, such as when the caller
+has no access. Root MUST NOT reply `[:ok, …]`. A bare or non-map `:enter` is a
+usage error. The entry ctx is discovery data, not a traversal intent; root
+verifies no COSE and involves no passage.
+
+Root is pull-only. It does not push or propagate runtime-ctx changes or `start`
+prop changes to other actors. An actor that needs the current ctx sends `:ctx?`;
+`:register` sends the current ctx once in its response.
 
 A client with no room address sends root an `:enter` map, then sends an ordinary
 direct `:enter` (3.5) to the named room. The redirect is not a traversal.

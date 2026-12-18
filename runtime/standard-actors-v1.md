@@ -64,8 +64,9 @@ All content exchanged between actors is CBOR-encoded per
 
 ### 2.1 Purpose
 
-Root is the runtime's local trust anchor and world entry point. Every runtime
-MUST provide it under the reserved fragment `root`. It is an ordinary entity
+Root is the runtime's local trust anchor and, when its profile defines an entry
+target, world entry point. Every runtime MUST provide it under the reserved
+fragment `root`. It is an ordinary entity
 loaded from the manifest; it is not a lifecycle manager. Actor creation is
 `:forge` on a room (see [ma-lambda-ma-v1.md](ma-lambda-ma-v1.md) §7) or the
 runtime's `ma_create_entity` host primitive, and actor removal is `:recycle`
@@ -78,17 +79,19 @@ forward identity commands.
 
 | Verb | Effect |
 |------|--------|
-| `:ctx?` | reply `[:ok, <runtime-ctx>]` as defined in [ma-runtime-v1.md](ma-runtime-v1.md) §3.4, including profile keys such as `house` |
-| `:enter <entry-ctx>` | never commit presence: reply `[:entrance, <entrance>]` using the runtime ctx value, or `[:deny, reason]` when root refuses the entry (no access, or no entry target); the entry ctx is discovery data, not a traversal chain |
-| `:register` | argument-free: record the local full actor DID-URL in `msg.from` and send it the current runtime ctx as `:ctx <ctx>`; a later runtime-ctx change is pushed to every registered actor the same way |
+| `:ctx?` | reply `[:ok, <runtime-ctx>]` as defined in [ma-runtime-v1.md](ma-runtime-v1.md) §3.4, including profile keys such as `entrance` and `house` in lambda-ma |
+| `:enter <entry-ctx>` | never commit presence: reply `[:entrance, <entrance>]` using the entry target defined by the runtime's profile (in lambda-ma, root's `start` prop), or `[:deny, reason]` when root refuses the entry (no access, or no valid entry target configured); the entry ctx is discovery data, not a traversal chain |
+| `:register` | argument-free: send the current runtime ctx once to the caller's local full actor DID-URL in `msg.from` as `:ctx <ctx>`; root does not retain the caller or push later updates |
 | `:orphan <actor> from <parent>` | owner request for a live actor, or named-parent request for an unavailable actor, to repair parentage |
 | `:orphans?` | reply with the ctxs of root's live orphaned children |
 | `:put-request <ctx>` | validate and relay one item-to-container transfer |
 | `:take-request <ctx>` | validate and relay one item-out-of-container transfer |
 
-Root MUST NOT answer `:enter` with `[:ok, …]`. `:ctx?` MUST reply
-`[:error, reason]` when the runtime's `root` or `entrance` reference is not
-configured as a full DID-URL.
+Root MUST NOT answer `:enter` with `[:ok, …]`. Root MUST reply `[:deny, reason]`
+when no valid entry target is configured (in lambda-ma, when root's `start`
+prop is absent or not a full DID-URL). `:ctx?` MUST reply `[:error, reason]`
+when the runtime's `root` reference or an applicable profile-required reference
+is not configured as a full DID-URL.
 
 A runtime MAY additionally route a specifically addressed `#root :publish`
 request to its identity publisher. That is a transport-level runtime hook, not
@@ -99,8 +102,10 @@ manager. [ma-runtime-v1.md](ma-runtime-v1.md) §7.5 defines the publication.
 
 Any local actor MAY send `:register` and `:ctx?` to root. Remote peers SHOULD be
 kept out by the runtime's ordinary ACL policy. Root grants no authority merely
-by recording a subscriber. When the runtime ctx changes, root MUST send every
-registered local actor the new ctx as `:ctx <ctx>` and MUST increase `rev`.
+by answering `:register`. Root is pull-only: it MUST NOT push or propagate a
+later runtime-ctx change to registered actors. When the runtime ctx changes,
+root MUST increase `rev`; an actor fetches the current ctx with `:ctx?` or by
+sending `:register` again.
 
 ---
 

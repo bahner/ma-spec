@@ -138,7 +138,8 @@ Ownership summary:
 | Faucet class | yes | class props, `:mint`, item presentation | yes (class) |
 | Faucet item | no | n/a — class owns the item | no |
 | Bare DID presence | no entity | n/a | n/a |
-| Root, scheduler, house | no world ownership | runtime/service configuration | n/a |
+| Root | no world ownership | root props including `start` via the ordinary node `:prop` gate; runtime/service configuration | n/a |
+| Scheduler, house | no world ownership | runtime/service configuration | n/a |
 
 A newly dug room is owned by its digger and starts private (`public: false`)
 unless its init overrides that prop. Room props are owner-only even before the
@@ -1295,25 +1296,31 @@ The item's live placement algorithm is in [ma-lambda-ma-v1.md](ma-lambda-ma-v1.m
 Root is the runtime trust anchor and service directory, not a place. It is the
 reserved `#root` actor defined in [ma-standard-actors-v1.md](ma-standard-actors-v1.md)
 and [ma-lambda-ma-v1.md](ma-lambda-ma-v1.md) §3.6. A client with no room address
-sends `:enter` to root; root always answers `[:entrance, <room>]` or
-`[:deny, reason]` and never admits anyone itself.
+sends `:enter` to root; root answers `[:entrance, <room>]` or `[:deny, reason]`
+and never admits anyone itself. In lambda-ma the entry room is root's optional
+`start` prop, a full room DID-URL set by the ordinary inherited
+`/ma/node/0.0.1` `:prop start <did-url>` verb with the ordinary node ownership
+gate and no root-specific write-time validation; an invalid or absent value is
+treated as unset. Root has no built-in default for `start`.
 
 Root's verb surface is defined in [ma-standard-actors-v1.md](ma-standard-actors-v1.md) §2:
 `:ctx?`, `:enter <entry-ctx>`, `:register`, `:orphan <actor> from <parent>`,
 `:orphans?`, `:put-request <ctx>`, and `:take-request <ctx>`. Root adopts
-orphaned movable actors, relays item transfers, and pushes runtime-ctx updates
-to registered actors as `:ctx <runtime-ctx>`.
+orphaned movable actors and relays item transfers. Root is pull-only: it does
+not push runtime-ctx or `start` prop updates. `:register` sends the current ctx
+once, and actors fetch it with `:ctx?`.
 
 The runtime ctx is the root-published map defined in
 [ma-runtime-v1.md](ma-runtime-v1.md) §3.4. The lambda-ma profile adds:
 
 | Key | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| `entrance` | text | MUST | full room DID-URL of the default entry room |
+| `entrance` | text | MUST | full room DID-URL of the default entry room, derived from root's `start` prop |
 | `house` | text | MAY | full DID-URL of the optional house service |
 
 A runtime without a house is fully conforming. A bare fragment is never a value
-in the runtime ctx.
+in the runtime ctx. `entrance` is required in the lambda-ma profile; root replies
+`[:error, reason]` to `:ctx?` when `start` is absent or not a full DID-URL.
 
 ### 12.2 Scheduler
 
@@ -1378,7 +1385,7 @@ or block a traversal.
 | `root` | Runtime trust anchor and runtime-ctx publisher (§12.1) |
 | `scheduler` | Dynamic schedule registration (§12.2) |
 | `house` | Optional lambda-ma source-side placement and attributes service (§12.3) |
-| `concourse` | Conventional entry/`start` room fragment, not a service actor |
+| `concourse` | Conventional entry room fragment often used as the `#root` `start` prop, not a service actor |
 
 These names are reserved across conforming lambda-ma runtimes and MUST NOT be
 used for user-defined entities. A bare fragment is prose shorthand; wire values
@@ -1576,7 +1583,7 @@ collections.
 | Term | Meaning |
 | --- | --- |
 | `[:ok, <runtime-ctx>]` | root `:ctx?` reply |
-| `[:ctx, <runtime-ctx>]` | root push to a registered actor |
+| `[:ctx, <runtime-ctx>]` | root response to `:register`; never a later push |
 | `[:entrance, <room-did-url>]` | root `:enter` discovery reply |
 | `[:deny, reason]` | root policy refusal |
 | `[:ok, <h00man-child-ctx>]` | room `:enter` reply for a bare DID |

@@ -843,9 +843,11 @@ provide one read-only lookup primitive:
 
 The reference host exposes the bare fragment as `"id"`; a host MAY additionally
 alias `"fragment"` to the same value. A host SHOULD expose the runtime-injected
-keys it already passes to its actors (`runtime`, `root`, `scheduler`, `start`,
-`parent`, `kind`, `cid`, `started_at`, `global_key`), returning `#f` for any
-key that is genuinely absent.
+keys it already passes to its actors (`runtime`, `root`, `scheduler`, `parent`,
+`kind`, `cid`, `started_at`, `global_key`), returning `#f` for any key that is
+genuinely absent. The lambda-ma entry target is published as the runtime-ctx
+`entrance` key derived from root's `start` prop, not injected as a `start`
+config key.
 
 `ma-get-config-key` is **read-only** — there is no setter through it. Changing
 an entity's behaviour is a separate, owner-gated action (§11).

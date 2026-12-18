@@ -200,24 +200,27 @@ with the runtime ctx, a CBOR map of service references:
 | `runtime` | text | MUST | the bare runtime DID; the ctx subject, like `id` in a DID document |
 | `root` | text | MUST | the root actor's full DID-URL; MUST equal `did:ma:<runtime>#root` |
 | `scheduler` | text | SHOULD | the scheduler actor's full DID-URL, when deployed |
-| `entrance` | text | MUST | full DID-URL of the default entry target |
 | `rev` | integer | MUST | root-issued monotone revision |
 | profile keys | any | MAY | defined by the runtime's profile |
 
-`root` and `entrance` are the published values of the manifest config keys
-`root` and `start`; section 11 defines both. Every service reference MUST be a
-full DID-URL. `#root` and `#scheduler` are prose shorthand and never wire
-values. A receiver MUST ignore keys it does not recognise.
+`root` is the published value of the manifest config key `root`; section 11
+defines it. Every service reference MUST be a full DID-URL. `#root` and
+`#scheduler` are prose shorthand and never wire values. A receiver MUST ignore
+keys it does not recognise.
 
-`entrance` is the target for a client that has no address of its own. Its
-meaning is defined by the runtime's profile; in the lambda-ma world profile it
-is a room DID-URL. It defaults to the runtime's configured start reference,
-conventionally `did:ma:<runtime>#concourse`. It is a value, not an actor: there
-is no `entrance` fragment.
+`entrance` is a lambda-ma profile key, not a base runtime requirement. In the
+lambda-ma world profile it is derived from the optional `start` prop on `#root`
+and is the full room DID-URL of the entry room; a runtime that does not
+implement lambda-ma need not provide `start` or `entrance`. It is a value, not
+an actor: there is no `entrance` fragment. No universal default is mandated; a
+world bootstrap, template, or the owner sets root's `start` prop. In the
+lambda-ma profile `entrance` is required, and root replies `[:error, reason]`
+when `start` is absent or not a full DID-URL.
 
 Root MUST reply `[:error, reason]` when it cannot publish a complete runtime ctx
-because a required reference is not a full DID-URL. `rev` is root-issued and
-monotone; it orders snapshots but carries no authority.
+because a required reference, including a profile-required key, is not a full
+DID-URL. `rev` is root-issued and monotone; it orders snapshots but carries no
+authority.
 
 ---
 
@@ -776,16 +779,16 @@ appropriate capability in the root ACL (§12). These policies are
 implementation-defined and out of scope for this wire-protocol
 specification.
 
-Two manifest config keys configure the runtime ctx:
+One manifest config key configures the runtime ctx:
 
 | Key | Default | Meaning |
 | --- | --- | --- |
 | `root` | `did:ma:<runtime>#root` | full DID-URL of the local root actor |
-| `start` | `did:ma:<runtime>#concourse` | full DID-URL of the default entry target |
 
-The runtime ctx publishes `root` as `root` and `start` as `entrance`. They are
-the same values under two names: `start` is the config key, `entrance` the wire
-key. Boot writes both defaults into `manifest.config` when they are absent.
+The runtime ctx publishes `root` as `root`. Boot writes its default into
+`manifest.config` when it is absent. `start` is not a manifest config key; in
+the lambda-ma world profile it is an optional entity prop on `#root`, and
+`entrance` is derived from that prop (§3.4).
 
 ---
 
@@ -1547,8 +1550,8 @@ specified in [ma-standard-actors-v1.md](ma-standard-actors-v1.md).
 | `root` | Runtime trust anchor and runtime-ctx publisher |
 | `scheduler` | Dynamic schedule registration |
 
-`entrance` is a runtime ctx key, not an entity fragment, and is not reserved
-here. Profiles define its meaning.
+`entrance` is a lambda-ma profile runtime-ctx key, not an entity fragment, and
+is not reserved here. Profiles define its meaning.
 
 ### 15.5 Enforcement
 
