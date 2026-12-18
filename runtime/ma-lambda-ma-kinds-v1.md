@@ -346,10 +346,11 @@ In addition to the base node surface (§3), all movable objects MUST answer:
 | `:owner`, `:owner?` | read the current owner or `"(none)"` |
 | `:claim [<secret>]` | claim ownership, optionally consuming a recovery secret |
 | `:set-recovery-secret <secret>` | set a one-time recovery secret (owner) |
-| `:look`, `:about` | read-only presentation queries (§4.3.4) |
 
-Ownership and handshake algorithms are in [ma-lambda-ma-v1.md](ma-lambda-ma-v1.md)
-§6; the shapes of their commands are here.
+Movable objects SHOULD also answer the read-only presentation queries `:look`
+and `:about` (§4.3.4). Ownership and handshake algorithms are in
+[ma-lambda-ma-v1.md](ma-lambda-ma-v1.md) §6; the shapes of their commands are
+here.
 
 ### 4.3 Command details
 
@@ -423,8 +424,9 @@ Reply      [:ok, <text>]
 `:look` returns a short human-readable presentation summary; `:about` returns a
 richer one. For a thing or agent `:look` is name and description; for a
 container it also reflects the locked/closed state and contents summary; for a
-passage it reflects its endpoints, owner, and lock state. These two verbs are MAY
-for exotic movable kinds; a room defines `:look` as the room ctx map (§9.4.7).
+passage it reflects its endpoints, owner, and lock state. These two verbs are
+SHOULD for movable kinds and MAY be omitted by a kind with no human-readable
+presentation. A room MUST answer `:look` with the room ctx map (§9.4.7).
 
 ### 4.4 Notes and invariants
 
@@ -632,7 +634,9 @@ A passage extends `/ma/node/0.0.1` (§3) and MUST answer:
 | `:unlock <secret>` | unlock with the lock secret or the runtime's `global_key` |
 | `:message <slot> <text>` | set a narration proposal by short slot (`leave`, `oleave`, `arrive`, `oarrive`, `nogo`, `onogo`) |
 | `:fill <request>` | verify a signed fill-request from the owner or an initial endpoint, sign a fill-broadcast, send it once to every known endpoint, and end; no ack or retry |
-| `:look`, `:about` | read-only presentation summary |
+
+A passage SHOULD also answer the read-only presentation queries `:look` and
+`:about` (§4.3.4).
 
 ### 8.3 Passage ctx
 
